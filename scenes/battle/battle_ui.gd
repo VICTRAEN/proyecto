@@ -43,6 +43,7 @@ const BattleManager := preload("res://core/battle_manager.gd")
 const CombatUnit := preload("res://core/combat_unit.gd")
 const StatBlock := preload("res://core/stat_block.gd")
 const TypeColors := preload("res://ui/type_colors.gd")
+const AttackFx := preload("res://ui/attack_fx.gd")
 const OrderStrip := preload("res://ui/order_strip.gd")
 const UnitInfoPanel := preload("res://ui/unit_info_panel.gd")
 const ResultPanel := preload("res://ui/result_panel.gd")
@@ -284,6 +285,10 @@ func _on_reserve_entered(out_unit, in_unit, slot_index: int) -> void:
 	_refresh_all()
 
 
+## Quien estaba vivo en el ultimo repintado (para detectar un KO y animarlo una sola vez).
+var _alive_seen: Dictionary = {}
+
+
 func _refresh_all() -> void:
 	for key in cards.keys():
 		var unit := manager.find_unit(String(key))
@@ -291,6 +296,14 @@ func _refresh_all() -> void:
 			continue
 		var card: UnitCard = cards[key]
 		card.refresh()
+		# v22: KO animado una vez y aviso de vida baja (late en rojo por debajo del 25 %).
+		var was_alive := bool(_alive_seen.get(key, true))
+		if was_alive and not unit.alive:
+			AttackFx.knockout(card)
+			GameAudio.play("ko")
+			_vibrate(60)
+		_alive_seen[key] = unit.alive
+		AttackFx.low_hp_pulse(card, unit.alive and unit.hp_ratio() < 0.25)
 		var is_active := current_actor != null and current_actor.source_key == unit.source_key
 		card.set_active(is_active)
 		card.set_inspected(unit.source_key == inspected_key)
@@ -418,6 +431,7 @@ func _on_turn_started(unit: CombatUnit) -> void:
 
 
 func _on_action_requested(unit: CombatUnit) -> void:
+	GameAudio.play("turn")
 	current_actor = unit
 	awaiting_input = true
 	_clear_targeting()
@@ -613,8 +627,9 @@ func _on_auto_pressed() -> void:
 
 
 func _on_speed_pressed() -> void:
-	var fast := GameSettings.choice("battle_speed") == "fast"
-	var next := "normal" if fast else "fast"
+	# x1 -> x2 -> x3 -> x1
+	var order := ["normal", "fast", "turbo"]
+	var next: String = order[(order.find(GameSettings.choice("battle_speed")) + 1) % order.size()]
 	GameSettings.set_value("battle_speed", next)
 	GameSettings.set_value("anim_speed", next)
 	_refresh_tool_buttons()
@@ -626,10 +641,11 @@ func _refresh_tool_buttons() -> void:
 	var on: bool = manager != null and manager.auto_mode
 	auto_button.text = "AUTO SI" if on else "AUTO NO"
 	VisualIdentity.tint_button(auto_button, VisualIdentity.GOLD if on else VisualIdentity.BLUE)
-	var fast := GameSettings.choice("battle_speed") == "fast"
+	var speed_name := GameSettings.choice("battle_speed")
+	var fast := speed_name != "normal"
 	if info_button != null:
 		VisualIdentity.tint_button(info_button, VisualIdentity.GOLD if order_panel.visible else VisualIdentity.BLUE)
-	speed_button.text = "x2" if fast else "x1"
+	speed_button.text = {"normal": "x1", "fast": "x2", "turbo": "x3"}.get(speed_name, "x1")
 	VisualIdentity.tint_button(speed_button, VisualIdentity.GOLD if fast else VisualIdentity.BLUE)
 
 
@@ -725,6 +741,8 @@ func _on_transform_pressed() -> void:
 
 
 func _on_transformed(unit: CombatUnit, definition: Dictionary) -> void:
+	GameAudio.play("transform")
+	_vibrate(90)
 	if transform_button != null:
 		transform_button.visible = false
 	var col := Color.html(String(definition.get("color", "#ffcc55")))
@@ -785,6 +803,8 @@ func _on_domain_pressed() -> void:
 
 
 func _on_domain_started(unit: CombatUnit, definition: Dictionary) -> void:
+	GameAudio.play("domain")
+	_vibrate(120)
 	if domain_button != null:
 		domain_button.visible = false
 	var col := Color.html(String(definition.get("color", "#b0103c")))
@@ -1276,8 +1296,24 @@ func _play_feedback(payload: Dictionary) -> void:
 	if cards.has(actor_key):
 		var actor_card: UnitCard = cards[actor_key]
 		actor_card.flash(Color(0.7, 0.85, 1.0), 0.5)
-	_play_action_fx(actor_key, kind, skill_name, hits)
 
+	# v22: el golpe se ve cuando la animacion del ataque LLEGA al objetivo (numeros, chispas, temblor).
+	var show_hits := func(): _show_hits(hits, kind, actor_type)
+	var has_damage := false
+	for hit in hits:
+		if String(hit.get("kind", "")) == "damage" and cards.has(String(hit.get("target_key", ""))):
+			has_damage = true
+	if has_damage and (kind == "basic" or kind == "special"):
+		_play_action_fx(actor_key, kind, skill_name, hits, show_hits)
+	else:
+		_play_action_fx(actor_key, kind, skill_name, hits, Callable())
+		show_hits.call()
+
+
+## Numeros, avisos, chispas y reaccion de cada golpe de una accion.
+func _show_hits(hits: Array, kind: String, actor_type: String) -> void:
+	if not is_inside_tree():
+		return
 	var stack := 0
 	for hit in hits:
 		var key := String(hit.get("target_key", ""))
@@ -1288,6 +1324,7 @@ func _play_feedback(payload: Dictionary) -> void:
 		match String(hit.get("kind", "")):
 			"damage":
 				if bool(hit.get("dodged", false)):
+					GameAudio.play("dodge")
 					_spawn_popup(middle, "ESQUIVA", EFFECT_COLOR)
 					card.flash(EFFECT_COLOR, 0.6)
 				else:
@@ -1321,6 +1358,7 @@ func _play_feedback(payload: Dictionary) -> void:
 					# v14: chispas en el punto de impacto; el enemigo reacciona con
 					# un golpe (hit_shake). Critico y especial pegan mas fuerte.
 					var strong := bool(hit.get("crit", false)) or kind in ["special", "ultimate"]
+					GameAudio.play("hit_heavy" if strong else "hit")
 					BossFx.impact(self, card.global_position + card.size * 0.5, TypeColors.color_for(actor_type) if actor_type != "" else DAMAGE_COLOR, strong)
 					if not card.unit.is_ally:
 						CombatFx.hit_shake(card, 22.0 if strong else 12.0)
@@ -1375,7 +1413,7 @@ func _play_feedback(payload: Dictionary) -> void:
 ## Efectos y sonido de la accion. Ataque normal = paso adelante + golpe en los
 ## objetivos; ESPECIAL = secuencia de ulti (oscurecer, lineas, zoom, flash, temblor).
 ## Los sonidos salen del catalogo de audio (sin archivo = silencio, sin error).
-func _play_action_fx(actor_key: String, kind: String, skill_name: String, hits: Array) -> void:
+func _play_action_fx(actor_key: String, kind: String, skill_name: String, hits: Array, on_impact: Callable = Callable()) -> void:
 	var target_cards: Array = []
 	var any_crit := false
 	var any_heal := false
@@ -1396,10 +1434,28 @@ func _play_action_fx(actor_key: String, kind: String, skill_name: String, hits: 
 		_play_form_ultimate(actor, skill_name, target_cards, hits)
 	elif kind == "special":
 		GameAudio.play("special")
+		_vibrate(40)
 		CombatFx.ultimate(self, actor_node, skill_name, tint, target_cards)
+		if on_impact.is_valid():
+			# La animacion propia del ataque entra cuando la secuencia ya ha oscurecido la escena.
+			var skill := _skill_for(actor, kind, skill_name)
+			var spec := AttackFx.resolve(actor, skill, kind, target_cards.size())
+			var actor_card = cards.get(actor_key, null)
+			var wait := 0.34 / maxf(0.1, GameSettings.anim_speed_scale())
+			get_tree().create_timer(wait).timeout.connect(func():
+				if is_inside_tree():
+					AttackFx.play(self, actor_card, target_cards, spec, true, on_impact))
 	elif kind == "basic":
 		GameAudio.play("critical" if any_crit else "attack")
-		CombatFx.attack(actor_node, target_cards, any_crit)
+		if any_crit:
+			_vibrate(25)
+		if on_impact.is_valid():
+			var skill_b := _skill_for(actor, kind, skill_name)
+			var spec_b := AttackFx.resolve(actor, skill_b, kind, target_cards.size())
+			CombatFx.attack(actor_node, [], any_crit)
+			AttackFx.play(self, cards.get(actor_key, null), target_cards, spec_b, any_crit, on_impact)
+		else:
+			CombatFx.attack(actor_node, target_cards, any_crit)
 	if any_heal:
 		GameAudio.play("heal")
 	fx_played += 1
@@ -1431,6 +1487,25 @@ func _play_form_ultimate(actor: CombatUnit, skill_name: String, target_cards: Ar
 	_ult_fx_active = true
 	ultimate_fx_count += 1
 	CombatFx.edgerunners(self, skill_name, accent, accent2, heroes, target_cards, notes, func(): _ult_fx_active = false)
+
+
+## La habilidad que se ha usado, por su tipo y nombre (basica, especial, ataque de transformacion o de dominio).
+func _skill_for(unit, kind: String, skill_name: String) -> Dictionary:
+	if unit == null:
+		return {}
+	for skill in unit.skills:
+		if skill is Dictionary and String((skill as Dictionary).get("name", "")) == skill_name:
+			return skill
+	var by_kind: Dictionary = unit.skill_by_kind(kind)
+	if not by_kind.is_empty():
+		return by_kind
+	return {}
+
+
+## Vibracion corta en movil (ajuste VIBRACION). En escritorio no hace nada.
+func _vibrate(milliseconds: int) -> void:
+	if GameSettings != null and GameSettings.flag("vibration") and OS.has_feature("mobile"):
+		Input.vibrate_handheld(milliseconds)
 
 
 ## Cuantos efectos de accion se han lanzado (lo usan las pruebas).

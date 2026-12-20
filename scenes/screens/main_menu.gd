@@ -183,6 +183,15 @@ func _rebuild_layout() -> void:
 	modes_button.pressed.connect(_goto.bind("modes"))
 	main.add_child(modes_button)
 
+	var help_button := Button.new()
+	help_button.name = "HelpButton"
+	help_button.text = "COMO SE JUEGA"
+	help_button.custom_minimum_size = Vector2(0, 56)
+	help_button.add_theme_font_size_override("font_size", VI.FONT_SMALL)
+	VI.tint_button(help_button, VI.CYAN)
+	help_button.pressed.connect(_goto.bind("help"))
+	main.add_child(help_button)
+
 	# --- Escaparate del lider ---
 	_hero = Control.new()
 	_hero.name = "Hero"

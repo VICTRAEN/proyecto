@@ -76,8 +76,8 @@ func _build_ui() -> void:
 	_add_slider(audio, "Sonidos de interfaz", "ui_volume")
 
 	var combat := _section(list, "COMBATE")
-	_add_choice(combat, "Velocidad de combate", "battle_speed", [["normal", "NORMAL"], ["fast", "RAPIDA"]])
-	_add_choice(combat, "Velocidad de animaciones", "anim_speed", [["normal", "NORMAL"], ["fast", "RAPIDA"]])
+	_add_choice(combat, "Velocidad de combate", "battle_speed", [["normal", "NORMAL"], ["fast", "RAPIDA"], ["turbo", "MAXIMA"]])
+	_add_choice(combat, "Velocidad de animaciones", "anim_speed", [["normal", "NORMAL"], ["fast", "RAPIDA"], ["turbo", "MAXIMA"]])
 
 	var interface := _section(list, "INTERFAZ")
 	_add_choice(interface, "Tamano de texto e interfaz", "text_size", [["normal", "NORMAL"], ["large", "GRANDE"]])
@@ -86,6 +86,7 @@ func _build_ui() -> void:
 
 	var access := _section(list, "ACCESIBILIDAD")
 	_add_choice(access, "Animaciones reducidas", "reduce_motion", [[true, "SI"], [false, "NO"]])
+	_add_choice(access, "Vibracion (movil)", "vibration", [[true, "SI"], [false, "NO"]])
 
 	# DEV TOOLS (temporal): panel solo en compilaciones de depuracion. Ver res://dev/README.md
 	if ResourceLoader.exists("res://dev/dev_tools.gd") and load("res://dev/dev_tools.gd").enabled():

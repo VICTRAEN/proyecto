@@ -7,6 +7,7 @@ relleno para que el juego suene; se sustituyen metiendo un archivo con el mismo
 nombre (ver audio/README.md). Uso:  python3 tools/gen_audio.py
 """
 import os, wave
+import sys
 import numpy as np
 
 SR = 22050
@@ -71,6 +72,13 @@ SFX = {
  "combat/heal": lambda: arp([72, 76, 79, 84, 88], 0.09, sine, 0.1),
  "combat/victory": lambda: cat(arp([67, 67, 67], 0.12, square, 0.04), arp([72], 0.3, square, 0.2) * 1.0, arp([71, 74, 79], 0.14, square, 0.05), mix(tone(note(79), 0.7, square, 0.01, 0.5), tone(note(84), 0.7, square, 0.01, 0.5), tone(note(88), 0.7, square, 0.01, 0.5))),
  "combat/defeat": lambda: cat(arp([69, 66, 62], 0.22, tri, 0.15), tone(note(57), 0.8, tri, 0.02, 0.7)),
+ "combat/hit": lambda: mix(lowpass(noise(0.09), 5) * env(int(SR * 0.09), 0.001, 0.08), tone(140, 0.09, sine, 0.001, 0.08) * 0.8),
+ "combat/hit_heavy": lambda: mix(lowpass(noise(0.18), 7) * env(int(SR * 0.18), 0.001, 0.16), tone(70, 0.2, sine, 0.001, 0.18) * 1.0, tone(150, 0.12, square, 0.001, 0.1) * 0.3),
+ "combat/dodge": lambda: sweep(1500, 500, 0.14) * env(int(SR * 0.14), 0.005, 0.1) * 0.8,
+ "combat/ko": lambda: mix(sweep(300, 60, 0.5) * env(int(SR * 0.5), 0.002, 0.4), lowpass(noise(0.3), 6) * env(int(SR * 0.3), 0.001, 0.25) * 0.5),
+ "combat/transform": lambda: cat(mix(sweep(120, 1400, 0.9) * env(int(SR * 0.9), 0.5, 0.05) * 0.7, lowpass(noise(0.9), 5) * env(int(SR * 0.9), 0.6, 0.05) * 0.35), mix(*[tone(note(m), 0.7, square, 0.005, 0.55) for m in (55, 62, 67, 74)]), mix(tone(2200, 0.5, sine, 0.002, 0.45) * 0.4, tone(note(86), 0.5, sine, 0.002, 0.45) * 0.5)),
+ "combat/domain": lambda: cat(mix(tone(55, 1.1, sine, 0.3, 0.6) * 0.9, sweep(900, 80, 1.1) * env(int(SR * 1.1), 0.05, 0.5) * 0.5, lowpass(noise(1.1), 10) * env(int(SR * 1.1), 0.5, 0.3) * 0.3), mix(*[tone(note(m), 0.9, tri, 0.01, 0.7) for m in (45, 52, 57)])),
+ "combat/turn": lambda: arp([79, 86], 0.06, square, 0.05),
  "progression/summon": lambda: mix(sweep(200, 2200, 1.0) * env(int(SR * 1.0), 0.3, 0.15) * 0.5, lowpass(noise(1.0), 4) * env(int(SR * 1.0), 0.5, 0.1) * 0.25, pad(arp([91, 95, 98, 103, 107], 0.1, sine, 0.15), 1.0) * 0.5),
  "progression/evolution": lambda: cat(mix(sweep(100, 900, 1.4) * env(int(SR * 1.4), 0.8, 0.05) * 0.7, lowpass(noise(1.4), 8) * env(int(SR * 1.4), 1.0, 0.02) * 0.3), mix(*[tone(note(m), 1.1, square, 0.01, 0.9) for m in (60, 67, 72, 76)]), mix(*[tone(note(m), 1.2, sine, 0.01, 1.0) for m in (72, 79, 84, 88)])),
  "progression/level_up": lambda: arp([72, 76, 79, 84, 79, 84, 88], 0.07, square, 0.05),
@@ -118,7 +126,12 @@ MUSIC = {
 }
 
 if __name__ == "__main__":
+    # Con argumentos solo se regeneran esos sonidos (p. ej. `python3 tools/gen_audio.py combat/hit combat/ko`),
+    # asi no se pisan los que ya has sustituido por los tuyos.
+    only = set(sys.argv[1:])
     for name, fn in {**SFX, **MUSIC}.items():
+        if only and name not in only:
+            continue
         p = os.path.normpath(os.path.join(ROOT, name + ".wav"))
         x = fn()
         if name.startswith("music"):

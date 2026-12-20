@@ -35,7 +35,7 @@ extends Node
 const CATALOG := {
 	"music": ["menu", "battle", "history", "events", "results", "david_lucy_theme", "boss"],
 	"ui": ["click", "select", "back", "open", "close", "equip", "remove", "claim", "tab", "buy"],
-	"combat": ["attack", "special", "critical", "heal", "victory", "defeat"],
+	"combat": ["attack", "special", "critical", "heal", "victory", "defeat", "hit", "hit_heavy", "dodge", "ko", "transform", "domain", "turn"],
 	"progression": ["summon", "evolution", "level_up", "mutation"],
 }
 

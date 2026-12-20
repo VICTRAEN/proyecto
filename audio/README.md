@@ -96,3 +96,7 @@ curacion, victoria). Es una linea por efecto.
 
 Los volumenes estan ajustados en `res://audio/audio.gd` (`SFX_VOLUME` y
 `MUSIC_VOLUME`), por si un lote de sonidos sale mas alto o mas bajo que otro.
+
+## Eventos de combate anadidos en v22
+`hit`, `hit_heavy`, `dodge`, `ko`, `transform`, `domain`, `turn` (carpeta `audio/combat/`). Son sonidos sinteticos
+generados con `python3 tools/gen_audio.py combat/hit ...`; sustituyelos por los tuyos con el mismo nombre.

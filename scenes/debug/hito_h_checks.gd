@@ -77,6 +77,8 @@ func run(app: Node) -> void:
 	_check("x2: el ajuste battle_speed pasa a 'fast'", GameSettings.choice("battle_speed") == "fast" and GameSettings.choice("anim_speed") == "fast")
 	_check("x2: el combate en curso usa pausas mas cortas", float(mgr.get("pause_scale")) < 0.7 and speed_btn.text == "x2")
 	speed_btn.pressed.emit()
+	_check("x3: pausas aun mas cortas y el ajuste pasa a 'turbo'", GameSettings.choice("battle_speed") == "turbo" and float(mgr.get("pause_scale")) < 0.4 and speed_btn.text == "x3")
+	speed_btn.pressed.emit()
 	_check("x1 otra vez: vuelve a pausas normales", is_equal_approx(float(mgr.get("pause_scale")), 1.0) and speed_btn.text == "x1")
 
 	# --- manual: el combate espera al jugador

@@ -368,7 +368,7 @@ func _check_main_menu() -> void:
 	var menu := _screen("main_menu")
 	menu.call("refresh")
 	var buttons: Array = menu.find_children("*", "Button", true, false)
-	_check("el menu tiene los 16 botones (JUGAR, HISTORIA, los grupos, TORRE, TIENDA, PERFIL, OBJETOS EQUIPABLES y, desde la X.3, MODOS DE JUEGO)", buttons.size() == 16)
+	_check("el menu tiene los 17 botones (JUGAR, HISTORIA, los grupos, TORRE, TIENDA, PERFIL, OBJETOS EQUIPABLES, MODOS DE JUEGO y, desde la v22, COMO SE JUEGA)", buttons.size() == 17)
 	for raw_button in buttons:
 		var button: Button = raw_button
 		button.pressed.emit()

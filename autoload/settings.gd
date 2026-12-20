@@ -9,10 +9,11 @@ extends Node
 ## Las opciones estan aqui, una sola vez, con su valor por defecto:
 ##
 ##   AUDIO         music_volume, sfx_volume, ui_volume        0.0 - 1.0
-##   COMBATE       battle_speed, anim_speed                   normal | fast
+##   COMBATE       battle_speed, anim_speed                   normal | fast | turbo
 ##   INTERFAZ      text_size                                  normal | large
 ##                 show_damage, show_advantage                true | false
 ##   ACCESIBILIDAD reduce_motion                              true | false
+##   VIBRACION     vibration (movil)                          true | false
 ##
 ## Quien necesite un ajuste lo pregunta con volume() / choice() / flag() o con los
 ## atajos de abajo. Cuando algo cambia se emite `changed(key)` (el audio lo usa
@@ -34,12 +35,13 @@ const DEFAULTS := {
 	"show_damage": true,
 	"show_advantage": true,
 	"reduce_motion": false,
+	"vibration": true,
 }
 
 ## Opciones de las claves de texto. La primera es la de por defecto.
 const CHOICES := {
-	"battle_speed": ["normal", "fast"],
-	"anim_speed": ["normal", "fast"],
+	"battle_speed": ["normal", "fast", "turbo"],
+	"anim_speed": ["normal", "fast", "turbo"],
 	"text_size": ["normal", "large"],
 }
 
@@ -47,6 +49,7 @@ const CHOICES := {
 const SPEED_FACTOR := {
 	"normal": 1.0,
 	"fast": 1.75,
+	"turbo": 3.0,
 }
 
 ## Escala de toda la interfaz. "large" agranda texto y controles a la vez: el

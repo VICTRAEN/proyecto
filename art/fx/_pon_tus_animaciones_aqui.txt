@@ -1,0 +1,15 @@
+ANIMACIONES DE ATAQUE PROPIAS (opcional)
+
+El juego ya anima cada ataque por codigo. Para usar TU animacion, mete una TIRA HORIZONTAL de
+fotogramas CUADRADOS (ancho = alto x N fotogramas), PNG con fondo transparente:
+
+  art/fx/<estilo>.png                              para ese estilo, en todos los personajes
+      estilos: slash, pierce, slam, projectile, beam, burst
+  art/characters/<id>/fx/<basic|special>.png       para las basicas o especiales de un personaje
+  art/characters/<id>/fx/<id de la habilidad>.png  solo para esa habilidad concreta
+
+Tambien puedes decidir el estilo/colores de una habilidad en su JSON:
+  "anim": { "style": "beam", "color": "#ff8800", "color2": "#ffffff", "scale": 1.2 }
+
+Se reproduce sobre cada objetivo (260 px, escalable con "scale"). Sin archivo se ve la animacion
+por codigo. Guia completa: data/SCHEMA.md ("Animacion de ataque").

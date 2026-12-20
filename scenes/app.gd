@@ -59,6 +59,8 @@ const SCREENS := {
 	"compare": preload("res://scenes/screens/compare.tscn"),
 	# X.3: modos de juego (hub + cada modo).
 	"modes": preload("res://scenes/screens/modes.tscn"),
+	# v22: ayuda / como se juega (texto en data/help/topics.json).
+	"help": preload("res://scenes/screens/help.tscn"),
 	"mode_raid": preload("res://scenes/screens/mode_raid.tscn"),
 	"mode_dungeon": preload("res://scenes/screens/mode_dungeon.tscn"),
 	"mode_rush": preload("res://scenes/screens/mode_rush.tscn"),
@@ -134,6 +136,13 @@ func _ready() -> void:
 	elif dbg_args.has("--diag"):
 		# v15: diagnostico de datos y guardado (solo desarrollo; dev/diagnostics.gd).
 		_run_diagnostics()
+	elif dbg_args.has("--dbg34"):
+		var hito_t: GDScript = load("res://scenes/debug/hito_t_checks.gd")
+		var hito_t_node := Node.new()
+		hito_t_node.set_script(hito_t)
+		hito_t_node.name = "HitoTChecks"
+		add_child(hito_t_node)
+		hito_t_node.call_deferred("run", self)
 	elif dbg_args.has("--dbg33"):
 		var hito_s: GDScript = load("res://scenes/debug/hito_s_checks.gd")
 		var hito_s_node := Node.new()

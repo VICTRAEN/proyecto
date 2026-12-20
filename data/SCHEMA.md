@@ -926,3 +926,19 @@ Campo opcional de la transformacion: `min_rarity` (N/R/SR/SSR/UR/LR). La transfo
 personaje tiene esa forma o una superior (Asta: `"UR"`; siendo SSR no se transforma y no ve el boton).
 Primer personaje con transformacion: `asta_liebe` (Asta & Liebe, unidad especial de banner; Union Demoniaca, ver `data/characters/asta_liebe.json`). El Asta normal (`asta`) NO se transforma. El arte va en
 `art/characters/<id>/transform/` y, si falta, se ve el arte base con un tinte de energia.
+
+## Animacion de ataque (`anim`, v22)
+Todo ataque ya tiene animacion automatica segun el tipo del personaje (STR golpe, AGL tajo, INT proyectil,
+TEQ estocada, PHY rayo; especiales a varios objetivos = explosion). Un skill puede personalizarla con un
+bloque opcional dentro de `basic`/`special`:
+
+```json
+"anim": { "style": "beam", "color": "#ff3030", "color2": "#ffffff", "scale": 1.4, "fps": 24, "sprite": "res://art/fx/mi_efecto.png" }
+```
+- `style`: slash, pierce, slam, projectile, beam, burst (invalido = el del tipo). `scale` 0.3-3, `fps` 4-60.
+- Sprites propios (tira horizontal de fotogramas cuadrados), se buscan solos en
+  `art/characters/<id>/fx/<skill_id>.png`, `.../fx/basic.png|special.png` y `art/fx/<estilo>.png`.
+- En modo calmado (reducir movimiento) solo hay un destello simple.
+
+Ajustes nuevos: `vibration` (bool) y velocidad `turbo` (x3). Sonidos de combate nuevos: hit, hit_heavy, dodge, ko,
+transform, domain, turn. Pantalla de ayuda: `data/help/topics.json`.
