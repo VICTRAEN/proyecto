@@ -373,7 +373,7 @@ func _check_main_menu() -> void:
 		menu.remove_child(daily_overlay)
 		daily_overlay.free()
 	var buttons: Array = menu.find_children("*", "Button", true, false)
-	_check("el menu tiene los 17 botones (JUGAR, HISTORIA, los grupos, TORRE, TIENDA, PERFIL, OBJETOS EQUIPABLES, MODOS DE JUEGO y, desde la v22, COMO SE JUEGA)", buttons.size() == 17)
+	_check("el menu tiene los 18 botones (JUGAR, HISTORIA, los grupos, TORRE, TIENDA, PERFIL, OBJETOS EQUIPABLES, MODOS DE JUEGO y, desde la v22 COMO SE JUEGA y desde la v23 el OBJETIVO)", buttons.size() == 18)
 	for raw_button in buttons:
 		var button: Button = raw_button
 		button.pressed.emit()

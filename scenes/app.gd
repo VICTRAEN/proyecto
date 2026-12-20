@@ -136,6 +136,13 @@ func _ready() -> void:
 	elif dbg_args.has("--diag"):
 		# v15: diagnostico de datos y guardado (solo desarrollo; dev/diagnostics.gd).
 		_run_diagnostics()
+	elif dbg_args.has("--dbg36"):
+		var hito_v: GDScript = load("res://scenes/debug/hito_v_checks.gd")
+		var hito_v_node := Node.new()
+		hito_v_node.set_script(hito_v)
+		hito_v_node.name = "HitoVChecks"
+		add_child(hito_v_node)
+		hito_v_node.call_deferred("run", self)
 	elif dbg_args.has("--dbg35"):
 		var hito_u: GDScript = load("res://scenes/debug/hito_u_checks.gd")
 		var hito_u_node := Node.new()

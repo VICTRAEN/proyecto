@@ -5,6 +5,7 @@ const VI := preload("res://ui/visual_identity.gd")
 const Portrait := preload("res://ui/portrait.gd")
 const TypeColors := preload("res://ui/type_colors.gd")
 const WalletChip := preload("res://ui/wallet_chip.gd")
+const Goals := preload("res://core/goals.gd")
 
 ## MENU PRINCIPAL. Es la pantalla de entrada del juego y la mas cinematografica.
 ##
@@ -165,6 +166,13 @@ func _rebuild_layout() -> void:
 	VI.tint_button(profile_button, VI.GOLD)
 	profile_button.pressed.connect(_goto.bind("profile"))
 	main.add_child(profile_button)
+	goal_button = Button.new()
+	goal_button.name = "GoalButton"
+	goal_button.custom_minimum_size = Vector2(0, 60)
+	goal_button.add_theme_font_size_override("font_size", VI.FONT_SMALL)
+	VI.tint_button(goal_button, VI.GREEN)
+	goal_button.pressed.connect(_on_goal_pressed)
+	main.add_child(goal_button)
 	var equipment_button := Button.new()
 	equipment_button.name = "EquipmentButton"
 	equipment_button.text = "OBJETOS EQUIPABLES"
@@ -395,7 +403,29 @@ func set_badge(button: Control, count: int) -> void:
 	badge.visible = true
 
 
+var goal_button: Button = null
+var _goal_screen := "missions"
+
+
+func _on_goal_pressed() -> void:
+	_goto(_goal_screen)
+
+
+func _refresh_goal() -> void:
+	if goal_button == null:
+		return
+	var goal: Dictionary = Goals.next_goal(GameState)
+	var pr: Array = Goals.progress(GameState)
+	if goal.is_empty():
+		goal_button.visible = false
+		return
+	goal_button.visible = true
+	_goal_screen = String(goal.get("screen", "missions"))
+	goal_button.text = "OBJETIVO (%d/%d):  %s" % [int(pr[0]) + 1, int(pr[1]), String(goal.get("text", ""))]
+
+
 func _refresh_badges() -> void:
+	_refresh_goal()
 	set_badge(missions_button, GameState.missions_ready_count())
 	set_badge(profile_button, GameState.account.pending_levels().size() + GameState.collections.unclaimed_count())
 

@@ -72,6 +72,14 @@ func _fill_victory(report: Dictionary) -> void:
 	var coins := int(report.get("coins", 0))
 	_add_row("XP OBTENIDA   +%d" % xp, VisualIdentity.GOLD, 34)
 	_add_row("MONEDAS   +%d" % coins, VisualIdentity.GOLD, 30)
+	var stars := int(report.get("stars", 0))
+	if stars > 0:
+		var star_text := "ESTRELLAS   %d / 3" % stars
+		if int(report.get("star_gems", 0)) > 0:
+			star_text += "    +%d GEMAS" % int(report["star_gems"])
+		_add_row(star_text, VisualIdentity.CYAN if stars < 3 else VisualIdentity.GOLD, 30, stars >= 3)
+		if stars < 3:
+			_add_row("3 estrellas: gana sin bajas y en pocas rondas", VisualIdentity.INK_SOFT, 22)
 
 	var characters: Array = report.get("characters", [])
 	for entry in characters:

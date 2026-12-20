@@ -947,3 +947,12 @@ transform, domain, turn. Pantalla de ayuda: `data/help/topics.json`.
 `{ "days": [ { "reward": {coins, gems, materials, items...} }, ... ] }`. Ciclo de N dias (7 por defecto); reclamar cada
 dia avanza, saltarse un dia reinicia la racha. Formato de premio = `core/rewards.gd`. Se guarda como `daily_login`
 (`last_claim_day`, `streak`, `total_claims`). Para cambiar los premios basta editar el JSON.
+
+## Estrellas por batalla (v24)
+Al ganar, cada batalla puntua 1-3 estrellas: 1 por ganar, +1 sin bajas, +1 si termina en `par_rounds` rondas o menos
+(campo opcional del stage, 8 por defecto). Se guarda la mejor marca en `stage_stars` (clave `origen:id`); cada estrella
+NUEVA paga 5 gemas una sola vez (`GameState.STAR_GEMS`).
+
+## Guia de objetivos (`data/guide/goals.json`, v24)
+Lista ordenada; el menu muestra el primer objetivo sin cumplir. Condiciones: `counter` (`key`,`min`), `owned` (`min`),
+`account_level` (`min`). `screen` = pantalla a la que lleva el boton. Solo lee el estado, no da premios.

@@ -1,0 +1,160 @@
+extends Node
+
+## COMPROBACIONES v23: estrellas por batalla y guia de objetivos. SOLO pruebas.
+## Arranque:  godot --headless --path . -- --dbg36   (escribe res://dbg36_resultados.txt)
+
+const RESULTS_PATH := "res://dbg36_resultados.txt"
+const Goals := preload("res://core/goals.gd")
+
+var _app: Node = null
+var _fails := 0
+var _checks := 0
+
+
+func _out(text: String) -> void:
+	print(text)
+	var file := FileAccess.open(RESULTS_PATH, FileAccess.READ_WRITE)
+	if file == null:
+		file = FileAccess.open(RESULTS_PATH, FileAccess.WRITE)
+	if file == null:
+		return
+	file.seek_end()
+	file.store_line(text)
+	file.close()
+
+
+func _check(label: String, ok: bool) -> void:
+	_checks += 1
+	if not ok:
+		_fails += 1
+	_out("[DBG36] %s -> %s" % [label, "OK" if ok else "FALLO"])
+
+
+func _wait(seconds: float) -> void:
+	await get_tree().create_timer(seconds).timeout
+
+
+func run(app: Node) -> void:
+	_app = app
+	await _wait(0.3)
+	var fresh := FileAccess.open(RESULTS_PATH, FileAccess.WRITE)
+	if fresh != null:
+		fresh.close()
+	_out("[DBG36] --- v23: estrellas y objetivos ---")
+	_app.call("_backup_save")
+	_fresh()
+	_check_star_rules()
+	_check_goals()
+	await _check_battle_stars()
+	await _check_menu_goal()
+	_app.call("_restore_save")
+	_out("[DBG36] --- fin: %d comprobaciones, %d FALLO(S) ---" % [_checks, _fails])
+	get_tree().quit(1 if _fails > 0 else 0)
+
+
+func _fresh() -> void:
+	GameState.roster = ["gojo", "isagi", "frieren", "mai", "asta"]
+	GameState.progress = {}
+	GameState.rarities = {}
+	GameState.duplicates = {}
+	GameState.inventory = {}
+	GameState.party = ["gojo", "isagi", "frieren", "mai"]
+	GameState.tower_team = ["", "", "", "", ""]
+	GameState.stage_stars = {}
+	GameState.ensure_defaults()
+	GameState.reset_battle_context()
+	for id in GameState.roster:
+		GameState.set_level(String(id), 80)
+	GameState.save_game()
+
+
+func _check_star_rules() -> void:
+	_check("ganar = 1 estrella como minimo", GameState.stars_for(20, 2, 8) == 1)
+	_check("sin bajas = 2 estrellas", GameState.stars_for(20, 0, 8) == 2)
+	_check("rapido con bajas = 2 estrellas", GameState.stars_for(5, 1, 8) == 2)
+	_check("sin bajas y rapido = 3 estrellas", GameState.stars_for(5, 0, 8) == 3)
+	_check("limite de rondas inclusivo", GameState.stars_for(8, 0, 8) == 3)
+
+
+func _check_goals() -> void:
+	var goals: Array = Goals.all_goals()
+	_check("hay al menos 10 objetivos", goals.size() >= 10)
+	var ids := {}
+	var ok := true
+	for g in goals:
+		if ids.has(g["id"]):
+			ok = false
+		ids[g["id"]] = true
+		if not ["counter", "owned", "account_level"].has(String(g["cond"].get("type", ""))):
+			ok = false
+	_check("ids unicos y condiciones validas", ok)
+	var saved: Dictionary = GameState.counters.duplicate()
+	for k in GameState.counters.keys():
+		GameState.counters[k] = 0
+	_check("sin progreso el primero es jugar una batalla", String(Goals.next_goal(GameState).get("id", "")) == "g_first_battle")
+	GameState.counters["combates_jugados"] = 1
+	_check("tras jugar, toca ganar", String(Goals.next_goal(GameState).get("id", "")) == "g_first_win")
+	GameState.counters["victorias"] = 1
+	_check("tras ganar, toca invocar", String(Goals.next_goal(GameState).get("id", "")) == "g_summon")
+	for k in saved.keys():
+		GameState.counters[k] = 999999
+	GameState.roster = GameState.roster
+	var pr: Array = Goals.progress(GameState)
+	_check("progress devuelve [hechos, total]", pr.size() == 2 and int(pr[1]) == goals.size())
+	GameState.counters = saved
+
+
+func _tank(m) -> void:
+	for e in m.enemies:
+		e.stats.base["max_hp"] = float(e.stats.base["max_hp"]) * 200.0
+		e.hp = e.max_hp()
+
+
+func _check_battle_stars() -> void:
+	GameState.stage_stars = {}
+	GameState.prepare_battle(GameState.BATTLE_STORY, { "level": "world_004_01", "difficulty": "normal" })
+	var key: String = GameState.battle_star_key()
+	_check("la clave de estrellas incluye el origen", key.begins_with(GameState.BATTLE_STORY))
+	var ids: Array = GameState.party.duplicate()
+	var g0: int = GameState.gems
+	GameState.last_battle_info = { "rounds": 3, "fallen": 0 }
+	var report: Dictionary = GameState.grant_battle_rewards(GameState.begin_battle(), ids, true)
+	_check("el informe trae 3 estrellas", int(report.get("stars", 0)) == 3)
+	_check("3 estrellas nuevas pagan 15 gemas", GameState.gems >= g0 + 15 and int(report.get("star_gems", 0)) == 15)
+	_check("se guarda la mejor marca", GameState.best_stars(key) == 3)
+	# repetir con peor marca no paga
+	GameState.prepare_battle(GameState.BATTLE_STORY, { "level": "world_004_01", "difficulty": "normal" })
+	g0 = GameState.gems
+	GameState.last_battle_info = { "rounds": 30, "fallen": 3 }
+	var r2: Dictionary = GameState.grant_battle_rewards(GameState.begin_battle(), ids, true)
+	_check("peor marca: 1 estrella y 0 gemas de estrellas", int(r2.get("stars", 0)) == 1 and int(r2.get("star_gems", 0)) == 0)
+	_check("la mejor marca no baja", GameState.best_stars(key) == 3 and int(r2.get("star_best", 0)) == 3)
+	# derrota no da estrellas
+	GameState.prepare_battle(GameState.BATTLE_STORY, { "level": "world_004_01", "difficulty": "normal" })
+	var r3: Dictionary = GameState.grant_battle_rewards(GameState.begin_battle(), ids, false)
+	_check("derrota sin estrellas", not r3.has("stars"))
+	# guardado
+	GameState.save_game()
+	var text := FileAccess.get_file_as_string(GameState.SAVE_PATH)
+	_check("el guardado incluye stage_stars", text.find("stage_stars") != -1)
+	GameState.stage_stars = {}
+	GameState.load_game()
+	_check("el guardado recupera las estrellas", GameState.best_stars(key) == 3)
+	# panel de resultado con estrellas
+	var panel = load("res://ui/result_panel.gd")
+	_check("el panel de resultado carga", panel != null)
+
+
+func _check_menu_goal() -> void:
+	_app.call("_show_screen", "main_menu")
+	await _wait(0.4)
+	var menu: Control = _app.get("_screens")["main_menu"]
+	var ov = menu.get_node_or_null("DailyOverlay")
+	if ov != null:
+		ov.queue_free()
+	var gb = menu.get("goal_button")
+	_check("el menu tiene el boton de objetivo", gb != null)
+	if gb != null:
+		var goal: Dictionary = Goals.next_goal(GameState)
+		_check("el boton muestra el objetivo actual", goal.is_empty() or String(gb.text).find(String(goal["text"])) != -1)
+		_check("el boton esta oculto solo si no quedan objetivos", gb.visible == not goal.is_empty())

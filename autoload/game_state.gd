@@ -822,6 +822,45 @@ func battle_source_label() -> String:
 ## La XP va a los personajes que han combatido (ally_ids), no a todo el roster: un
 ## personaje que no ha pisado la batalla no sube. Y se usa GameState.add_xp, que es
 ## el mismo sistema de XP de la ficha, asi que no hay una segunda curva.
+## --- v23: ESTRELLAS por batalla ---------------------------------------------------
+## 1 estrella por ganar, +1 si no cae ningun aliado, +1 si se gana en pocas rondas
+## (`par_rounds` del stage, 8 por defecto). Se guarda la MEJOR marca de cada batalla y cada
+## estrella nueva paga STAR_GEMS gemas, una sola vez (mejorar la marca paga solo la diferencia).
+const STAR_GEMS := 5
+var stage_stars: Dictionary = {}
+
+
+## Clave estable de la batalla en curso (origen + referencia).
+func battle_star_key() -> String:
+	var stage := current_stage()
+	var ident := String(stage.get("id", ""))
+	if ident.is_empty():
+		ident = stage_id
+	return "%s:%s" % [battle_source, ident]
+
+
+func stars_for(rounds: int, fallen: int, par_rounds: int) -> int:
+	return 1 + (1 if fallen <= 0 else 0) + (1 if rounds <= par_rounds else 0)
+
+
+func best_stars(key: String) -> int:
+	return int(stage_stars.get(key, 0))
+
+
+func _award_stars() -> Dictionary:
+	var info := last_battle_info
+	var stage := current_stage()
+	var stars := stars_for(int(info.get("rounds", 99)), int(info.get("fallen", 0)), int(stage.get("par_rounds", 8)))
+	var key := battle_star_key()
+	var before := best_stars(key)
+	var gained := maxi(0, stars - before)
+	var gems_paid := gained * STAR_GEMS
+	if gained > 0:
+		stage_stars[key] = stars
+		add_gems(gems_paid)
+	return { "stars": stars, "star_gems": gems_paid, "star_best": maxi(stars, before) }
+
+
 func grant_battle_rewards(token: int, ally_ids: Array, victory: bool) -> Dictionary:
 	# Una batalla solo paga una vez. Si el token no es el de la batalla en curso,
 	# o si esa batalla ya ha cobrado, no se entrega nada.
@@ -839,6 +878,8 @@ func grant_battle_rewards(token: int, ally_ids: Array, victory: bool) -> Diction
 	add_counter("combates_jugados")
 	add_counter("victorias" if victory else "derrotas")
 	var report := _pay_battle_by_source(ally_ids, victory)
+	if victory:
+		report.merge(_award_stars(), true)
 	_record_battle_meta(ally_ids, victory)
 	# El guardado cubre tambien la derrota: el contador sube aunque no haya premio.
 	save_game()
@@ -5026,6 +5067,7 @@ func build_save_payload() -> Dictionary:
 		"meta_progress": meta.to_dict(),
 		"account": account.to_dict(),
 		"daily_login": daily.to_dict(),
+		"stage_stars": stage_stars,
 		"profile": profile.to_dict(),
 		"equipment": equipment.to_dict(),
 		"modes": modes.to_dict(),
@@ -5224,6 +5266,11 @@ func load_game() -> bool:
 	# (el progreso se lee del roster, asi que lo que ya cumplia sale listo para cobrar).
 	account.from_dict(data.get("account", {}))
 	daily.from_dict(data.get("daily_login", {}))
+	stage_stars = {}
+	var raw_stars = data.get("stage_stars", {})
+	if raw_stars is Dictionary:
+		for k in raw_stars:
+			stage_stars[String(k)] = clampi(int(raw_stars[k]), 0, 3)
 	profile.from_dict(data.get("profile", {}))
 	equipment.from_dict(data.get("equipment", {}))
 	modes.from_dict(data.get("modes", {}))
