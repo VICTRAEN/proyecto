@@ -942,3 +942,8 @@ bloque opcional dentro de `basic`/`special`:
 
 Ajustes nuevos: `vibration` (bool) y velocidad `turbo` (x3). Sonidos de combate nuevos: hit, hit_heavy, dodge, ko,
 transform, domain, turn. Pantalla de ayuda: `data/help/topics.json`.
+
+## Recompensa diaria (`data/daily/login_rewards.json`, v23)
+`{ "days": [ { "reward": {coins, gems, materials, items...} }, ... ] }`. Ciclo de N dias (7 por defecto); reclamar cada
+dia avanza, saltarse un dia reinicia la racha. Formato de premio = `core/rewards.gd`. Se guarda como `daily_login`
+(`last_claim_day`, `streak`, `total_claims`). Para cambiar los premios basta editar el JSON.

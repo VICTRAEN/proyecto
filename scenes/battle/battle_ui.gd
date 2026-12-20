@@ -287,6 +287,21 @@ func _on_reserve_entered(out_unit, in_unit, slot_index: int) -> void:
 
 ## Quien estaba vivo en el ultimo repintado (para detectar un KO y animarlo una sola vez).
 var _alive_seen: Dictionary = {}
+## v23: combo de golpes aliados seguidos y dano total por aliado (para el MVP).
+var _combo := 0
+var _combo_best := 0
+var _damage_by_ally: Dictionary = {}
+
+
+## Aliado que mas dano ha hecho en este combate, o "" si nadie hirio a nadie.
+func mvp_name() -> String:
+	var best := ""
+	var best_value := 0.0
+	for key in _damage_by_ally.keys():
+		if float(_damage_by_ally[key]) > best_value:
+			best_value = float(_damage_by_ally[key])
+			best = String(key)
+	return best
 
 
 func _refresh_all() -> void:
@@ -404,6 +419,8 @@ var phase_fx_count := 0
 
 func _on_round_started(round_number: int, _order_names: Array) -> void:
 	round_label.text = "RONDA %d" % round_number
+	# v23: aviso grande de ronda (la primera tambien: marca el inicio del combate).
+	_spawn_banner("RONDA %d" % round_number, Color(0.85, 0.92, 1.0, 1.0))
 	# El orden ya tiene su propia zona en pantalla: el registro no lo repite.
 	_on_log_added("Ronda %d." % round_number, "system")
 
@@ -546,6 +563,9 @@ func _on_battle_finished(victory: bool, rounds: int) -> void:
 	GameAudio.play("victory" if victory else "defeat")
 	if victory:
 		_celebrate_victory()
+		var mvp := mvp_name()
+		if not mvp.is_empty():
+			_spawn_banner("MVP  %s" % mvp.to_upper(), GOLD)
 	await get_tree().create_timer(1.9).timeout
 	if is_inside_tree() and result_overlay.visible:
 		GameAudio.play_music("results")
@@ -1298,7 +1318,7 @@ func _play_feedback(payload: Dictionary) -> void:
 		actor_card.flash(Color(0.7, 0.85, 1.0), 0.5)
 
 	# v22: el golpe se ve cuando la animacion del ataque LLEGA al objetivo (numeros, chispas, temblor).
-	var show_hits := func(): _show_hits(hits, kind, actor_type)
+	var show_hits := func(): _show_hits(hits, kind, actor_type, actor_unit)
 	var has_damage := false
 	for hit in hits:
 		if String(hit.get("kind", "")) == "damage" and cards.has(String(hit.get("target_key", ""))):
@@ -1311,10 +1331,32 @@ func _play_feedback(payload: Dictionary) -> void:
 
 
 ## Numeros, avisos, chispas y reaccion de cada golpe de una accion.
-func _show_hits(hits: Array, kind: String, actor_type: String) -> void:
+func _show_hits(hits: Array, kind: String, actor_type: String, actor: CombatUnit = null) -> void:
 	if not is_inside_tree():
 		return
 	var stack := 0
+	# v23: combo y MVP. Un golpe aliado que hiere a un rival suma combo (una vez por accion);
+	# cualquier dano a un aliado lo corta. El dano de cada aliado se suma para el MVP.
+	var enemy_hurt := false
+	for hit in hits:
+		if String(hit.get("kind", "")) != "damage" or bool(hit.get("dodged", false)):
+			continue
+		var tk := String(hit.get("target_key", ""))
+		if not cards.has(tk):
+			continue
+		var target_unit: CombatUnit = (cards[tk] as UnitCard).unit
+		if target_unit == null:
+			continue
+		if target_unit.is_ally:
+			_combo = 0
+		elif actor != null and actor.is_ally:
+			enemy_hurt = true
+			_damage_by_ally[actor.display_name] = float(_damage_by_ally.get(actor.display_name, 0.0)) + float(hit.get("value", 0.0))
+	if enemy_hurt:
+		_combo += 1
+		_combo_best = maxi(_combo_best, _combo)
+		if _combo >= 3:
+			_spawn_banner("COMBO  x%d" % _combo, Color(1.0, 0.62, 0.2, 1.0))
 	for hit in hits:
 		var key := String(hit.get("target_key", ""))
 		if not cards.has(key):

@@ -1122,6 +1122,19 @@ func all_missions_state() -> Array:
 
 ## Cobra una mision completada. Devuelve lo entregado, o vacio si no habia nada
 ## que cobrar: una mision completada solo paga UNA vez.
+## v23: cuantas misiones/logros hay listos para cobrar (insignia "!" del menu).
+func missions_ready_count() -> int:
+	var n := 0
+	for m in all_missions_state():
+		if bool(m.get("completed", false)) and not bool(m.get("claimed", false)):
+			n += 1
+	for period in ["daily", "weekly"]:
+		for m in meta.periodic_list(period):
+			if bool(m.get("completed", false)) and not bool(m.get("claimed", false)):
+				n += 1
+	return n + meta.achievements_unclaimed() + meta.personal_unclaimed()
+
+
 func claim_mission(id: String) -> Dictionary:
 	if String(DB.get_mission(String(id)).get("scope", "")) == "personal":
 		return meta.claim_personal(String(id))
@@ -1612,6 +1625,10 @@ var meta = MetaProgress.new(self)
 const Account := preload("res://core/account.gd")
 const CollectionsSystem := preload("res://core/collections.gd")
 var account = Account.new(self)
+
+## v23: recompensa diaria con racha (core/daily_login.gd).
+const DailyLogin := preload("res://core/daily_login.gd")
+var daily = DailyLogin.new(self)
 ## v16: perfil, vitrina y personalizacion del menu (core/player_profile.gd).
 const PlayerProfile := preload("res://core/player_profile.gd")
 var profile = PlayerProfile.new(self)
@@ -5008,6 +5025,7 @@ func build_save_payload() -> Dictionary:
 		"summon_banner_totals": summon_banner_totals,
 		"meta_progress": meta.to_dict(),
 		"account": account.to_dict(),
+		"daily_login": daily.to_dict(),
 		"profile": profile.to_dict(),
 		"equipment": equipment.to_dict(),
 		"modes": modes.to_dict(),
@@ -5205,6 +5223,7 @@ func load_game() -> bool:
 	# estima UNA vez desde los contadores y las colecciones empiezan sin tramos cobrados
 	# (el progreso se lee del roster, asi que lo que ya cumplia sale listo para cobrar).
 	account.from_dict(data.get("account", {}))
+	daily.from_dict(data.get("daily_login", {}))
 	profile.from_dict(data.get("profile", {}))
 	equipment.from_dict(data.get("equipment", {}))
 	modes.from_dict(data.get("modes", {}))

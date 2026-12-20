@@ -1,0 +1,13 @@
+{
+ "id": "daily_login",
+ "description": "Recompensa diaria con racha. Un ciclo de 7 dias: si se reclama cada dia seguido, se avanza en el ciclo; si se salta un dia la racha vuelve al dia 1. Al terminar el ciclo vuelve a empezar (los premios del dia 7 son los grandes). Formato de cada premio = core/rewards.gd.",
+ "days": [
+  { "reward": { "coins": 300 } },
+  { "reward": { "coins": 400, "materials": 1 } },
+  { "reward": { "gems": 20 } },
+  { "reward": { "coins": 600, "materials": 2 } },
+  { "reward": { "gems": 30 } },
+  { "reward": { "coins": 1000, "materials": 3 } },
+  { "reward": { "gems": 80, "coins": 1500 } }
+ ]
+}

@@ -354,6 +354,154 @@ func refresh() -> void:
 	]
 	var done := GameState.completed_stages.size()
 	footer_label.text = "Batallas superadas: %d de %d" % [done, DB.all_stages().size()]
+	_refresh_badges()
+	_maybe_show_daily()
+
+
+## --- v23: insignias "!" y recompensa diaria -------------------------------------------
+
+var _daily_shown := false
+
+
+## Punto rojo con el numero de cosas listas para cobrar, en la esquina del boton.
+func set_badge(button: Control, count: int) -> void:
+	if button == null:
+		return
+	var badge := button.get_node_or_null("Badge") as Label
+	if count <= 0:
+		if badge != null:
+			badge.visible = false
+		return
+	if badge == null:
+		badge = Label.new()
+		badge.name = "Badge"
+		badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		badge.add_theme_font_size_override("font_size", 22)
+		badge.add_theme_color_override("font_color", Color.WHITE)
+		badge.add_theme_color_override("font_outline_color", Color(0.3, 0, 0, 1))
+		badge.add_theme_constant_override("outline_size", 4)
+		badge.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		badge.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		var style := StyleBoxFlat.new()
+		style.bg_color = Color(0.9, 0.15, 0.2, 1.0)
+		style.set_corner_radius_all(20)
+		style.content_margin_left = 9
+		style.content_margin_right = 9
+		badge.add_theme_stylebox_override("normal", style)
+		badge.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT, Control.PRESET_MODE_MINSIZE)
+		badge.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+		button.add_child(badge)
+	badge.text = str(mini(count, 99))
+	badge.visible = true
+
+
+func _refresh_badges() -> void:
+	set_badge(missions_button, GameState.missions_ready_count())
+	set_badge(profile_button, GameState.account.pending_levels().size() + GameState.collections.unclaimed_count())
+
+
+func _maybe_show_daily() -> void:
+	if _daily_shown or not GameState.daily.can_claim():
+		return
+	_daily_shown = true
+	show_daily_popup()
+
+
+func _reward_text(reward: Dictionary) -> String:
+	var parts: Array = []
+	if int(reward.get("coins", 0)) > 0:
+		parts.append("%d monedas" % int(reward["coins"]))
+	if int(reward.get("gems", 0)) > 0:
+		parts.append("%d gemas" % int(reward["gems"]))
+	if int(reward.get("materials", 0)) > 0:
+		parts.append("%d materiales" % int(reward["materials"]))
+	return ", ".join(parts)
+
+
+## Ventana de RECOMPENSA DIARIA: el ciclo de 7 dias, el de hoy resaltado y RECLAMAR.
+func show_daily_popup() -> void:
+	var old := get_node_or_null("DailyOverlay")
+	if old != null:
+		old.queue_free()
+	var overlay := ColorRect.new()
+	overlay.name = "DailyOverlay"
+	overlay.color = Color(0, 0, 0, 0.72)
+	overlay.mouse_filter = Control.MOUSE_FILTER_STOP
+	overlay.z_index = 60
+	add_child(overlay)
+	overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var center := CenterContainer.new()
+	overlay.add_child(center)
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var panel := PanelContainer.new()
+	panel.add_theme_stylebox_override("panel", VI.chip(VI.GOLD, 0.97))
+	center.add_child(panel)
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 14)
+	box.custom_minimum_size = Vector2(900, 0)
+	panel.add_child(box)
+	var title := Label.new()
+	title.text = "RECOMPENSA DIARIA"
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.add_theme_font_size_override("font_size", VI.FONT_SECTION)
+	title.add_theme_color_override("font_color", VI.GOLD_LIGHT)
+	box.add_child(title)
+	var daily = GameState.daily
+	var days: Array = daily.cycle()
+	var today_index: int = daily.next_index()
+	var streak_label := Label.new()
+	streak_label.name = "StreakLabel"
+	streak_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	streak_label.add_theme_font_size_override("font_size", VI.FONT_SMALL)
+	streak_label.text = "Racha: %d dia(s) seguidos" % (daily.current_streak() if not daily.can_claim() else daily.streak_if_claimed() - 1)
+	box.add_child(streak_label)
+	var grid := GridContainer.new()
+	grid.columns = 4
+	grid.add_theme_constant_override("h_separation", 10)
+	grid.add_theme_constant_override("v_separation", 10)
+	box.add_child(grid)
+	for i in days.size():
+		var cell := PanelContainer.new()
+		cell.name = "Day_%d" % (i + 1)
+		var is_today: bool = i == today_index
+		var is_past: bool = (daily.can_claim() and i < today_index) or (not daily.can_claim() and i <= (daily.streak - 1) % maxi(1, days.size()))
+		cell.add_theme_stylebox_override("panel", VI.chip(VI.GOLD if is_today else (VI.GREEN if is_past else VI.INK_DIM), 0.9))
+		cell.custom_minimum_size = Vector2(205, 120)
+		var cl := Label.new()
+		cl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		cl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		cl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		cl.add_theme_font_size_override("font_size", VI.FONT_TINY)
+		cl.text = "DIA %d%s\n%s" % [i + 1, " (HOY)" if is_today and daily.can_claim() else "", _reward_text((days[i] as Dictionary)["reward"])]
+		cell.add_child(cl)
+		grid.add_child(cell)
+	var claim_button := Button.new()
+	claim_button.name = "ClaimDailyButton"
+	claim_button.custom_minimum_size = Vector2(0, 80)
+	claim_button.add_theme_font_size_override("font_size", VI.FONT_BODY)
+	claim_button.text = "RECLAMAR" if daily.can_claim() else "YA RECLAMADO HOY"
+	claim_button.disabled = not daily.can_claim()
+	VI.tint_button(claim_button, VI.GOLD)
+	claim_button.pressed.connect(_on_daily_claim.bind(overlay))
+	box.add_child(claim_button)
+	var close_button := Button.new()
+	close_button.name = "CloseDailyButton"
+	close_button.text = "CERRAR"
+	close_button.custom_minimum_size = Vector2(0, 60)
+	close_button.add_theme_font_size_override("font_size", VI.FONT_SMALL)
+	VI.tint_button(close_button, VI.INK_DIM)
+	close_button.pressed.connect(overlay.queue_free)
+	box.add_child(close_button)
+
+
+func _on_daily_claim(overlay: Control) -> void:
+	var result: Dictionary = GameState.daily.claim()
+	if bool(result.get("ok", false)):
+		GameAudio.play("victory")
+		_coins_chip.call("set_value", GameState.coins)
+		_gems_chip.call("set_value", GameState.gems)
+	if overlay != null and is_instance_valid(overlay):
+		overlay.queue_free()
 
 
 func _goto(screen: String) -> void:
