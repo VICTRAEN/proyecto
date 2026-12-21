@@ -6,6 +6,7 @@ extends Node
 const RESULTS_PATH := "res://dbg36_resultados.txt"
 const Goals := preload("res://core/goals.gd")
 const BattleMath := preload("res://core/battle_math.gd")
+const CombatUnit := preload("res://core/combat_unit.gd")
 
 var _app: Node = null
 var _fails := 0
@@ -52,6 +53,8 @@ func run(app: Node) -> void:
 	await _check_sweep_ui()
 	await _check_tutorial()
 	await _check_type_hints()
+	_check_real_type_damage()
+	_check_milestones()
 	_app.call("_restore_save")
 	_out("[DBG36] --- fin: %d comprobaciones, %d FALLO(S) ---" % [_checks, _fails])
 	get_tree().quit(1 if _fails > 0 else 0)
@@ -90,7 +93,7 @@ func _check_goals() -> void:
 		if ids.has(g["id"]):
 			ok = false
 		ids[g["id"]] = true
-		if not ["counter", "owned", "account_level"].has(String(g["cond"].get("type", ""))):
+		if not ["counter", "owned", "account_level", "stars", "daily_claims"].has(String(g["cond"].get("type", ""))):
 			ok = false
 	_check("ids unicos y condiciones validas", ok)
 	var saved: Dictionary = GameState.counters.duplicate()
@@ -273,10 +276,83 @@ func _check_type_hints() -> void:
 		ui.call("_begin_targeting", "basic", [enemy])
 		var card: Control = ui.get("cards")[String(enemy.source_key)]
 		var hint = card.get_node_or_null("TypeHint")
-		_check("la pista de tipo aparece solo si hay ventaja o desventaja", (hint != null) == (not is_equal_approx(mult, 1.0)))
+		_check("la pista de objetivo aparece (tipo y/o dano estimado)", hint != null)
 		if hint != null:
-			_check("la pista dice VENTAJA o RESISTE segun el multiplicador", String(hint.text).begins_with("VENTAJA") == (mult > 1.0))
+			_check("la pista dice VENTAJA/RESISTE solo si hay ventaja o desventaja", (String(hint.text).begins_with("VENTAJA") or String(hint.text).begins_with("RESISTE")) == (not is_equal_approx(mult, 1.0)))
+			_check("la pista incluye el dano estimado", String(hint.text).find("~") != -1)
 		ui.call("_clear_targeting")
 		_check("al cancelar desaparece la pista", card.get_node_or_null("TypeHint") == null)
 	ui.queue_free()
 	await _wait(0.2)
+
+
+## El dano de verdad usa el multiplicador de tipo: misma tirada (misma semilla), solo cambia el tipo del rival.
+func _check_real_type_damage() -> void:
+	var results := {}
+	for def_type in ["AGL", "INT", "STR"]:   # STR ataca: gana a AGL, pierde contra PHY..., neutral con INT
+		var a: CombatUnit = _make_unit("STR")
+		var d: CombatUnit = _make_unit(def_type)
+		var rng := RandomNumberGenerator.new()
+		rng.seed = 12345
+		var hit: Dictionary = BattleMath.deal_damage(a, d, 100.0, { "rng": rng })
+		results[def_type] = hit
+	var neutral: Dictionary = results["INT"]
+	var adv: Dictionary = results["AGL"]
+	_check("STR contra AGL tiene ventaja (x1.25)", is_equal_approx(float(adv["type_mult"]), 1.25))
+	_check("STR contra INT es neutro (x1.0)", is_equal_approx(float(neutral["type_mult"]), 1.0))
+	_check("con ventaja el dano real sube ~25%", absf(float(adv["value"]) / float(neutral["value"]) - 1.25) < 0.03)
+	var a2: CombatUnit = _make_unit("AGL")
+	var d2: CombatUnit = _make_unit("STR")
+	var d3: CombatUnit = _make_unit("PHY")
+	var rng1 := RandomNumberGenerator.new()
+	rng1.seed = 777
+	var res := BattleMath.deal_damage(a2, d2, 100.0, { "rng": rng1 })
+	var rng2 := RandomNumberGenerator.new()
+	rng2.seed = 777
+	var neu := BattleMath.deal_damage(a2, d3, 100.0, { "rng": rng2 })
+	_check("AGL contra STR resiste (x0.80)", is_equal_approx(float(res["type_mult"]), 0.8))
+	_check("con desventaja el dano real baja ~20%", absf(float(res["value"]) / float(neu["value"]) - 0.8) < 0.03)
+	# la estimacion coincide con la media real
+	var att: CombatUnit = _make_unit("STR")
+	var dfn: CombatUnit = _make_unit("AGL")
+	var est := BattleMath.estimate_damage(att, dfn, 100.0)
+	var total := 0.0
+	var n := 400
+	var rng3 := RandomNumberGenerator.new()
+	rng3.seed = 42
+	for i in n:
+		dfn.hp = dfn.max_hp()
+		var h := BattleMath.deal_damage(att, dfn, 100.0, { "rng": rng3 })
+		total += float(h["value"]) / (1.6 if bool(h["crit"]) else 1.0)
+	_check("la estimacion coincide con el dano medio real (+-8%%)", absf(total / n / float(est) - 1.0) < 0.08)
+
+
+func _make_unit(unit_type: String) -> CombatUnit:
+	var u := CombatUnit.new()
+	u.setup({ "id": "dummy_" + unit_type, "name": "Dummy " + unit_type, "type": unit_type, "rarity": "SR",
+		"stats": { "max_hp": 100000, "atk": 1000, "def": 100, "speed": 100, "crit_rate": 0.0, "dodge_rate": 0.0 } }, true, 0)
+	u.hp = u.max_hp()
+	return u
+
+
+func _check_milestones() -> void:
+	GameState.stage_stars = {}
+	GameState.star_milestones_claimed = []
+	var ms: Array = GameState.star_milestones()
+	_check("hay 6 hitos de estrellas", ms.size() == 6)
+	_check("sin estrellas no hay hitos", GameState.claim_star_milestones().is_empty())
+	GameState.stage_stars = { "a": 3, "b": 2 }
+	_check("total_stars suma las mejores marcas", GameState.total_stars() == 5)
+	var g0: int = GameState.gems
+	var paid: Array = GameState.claim_star_milestones()
+	_check("5 estrellas pagan el primer hito (20 gemas)", paid.size() == 1 and GameState.gems == g0 + 20)
+	_check("el hito no se paga dos veces", GameState.claim_star_milestones().is_empty() and GameState.gems == g0 + 20)
+	GameState.stage_stars = { "a": 3, "b": 3, "c": 3, "d": 3, "e": 3, "f": 3, "g": 3, "h": 3, "i": 3, "j": 3 }
+	var paid2: Array = GameState.claim_star_milestones()
+	_check("30 estrellas pagan los hitos 15 y 30 de golpe", paid2.size() == 2)
+	GameState.save_game()
+	GameState.star_milestones_claimed = []
+	GameState.load_game()
+	_check("el guardado recuerda los hitos cobrados", GameState.star_milestones_claimed.has(30) and GameState.star_milestones_claimed.has(5))
+	GameState.stage_stars = {}
+	GameState.star_milestones_claimed = []

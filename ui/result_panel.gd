@@ -78,6 +78,8 @@ func _fill_victory(report: Dictionary) -> void:
 		if int(report.get("star_gems", 0)) > 0:
 			star_text += "    +%d GEMAS" % int(report["star_gems"])
 		_add_row(star_text, VisualIdentity.CYAN if stars < 3 else VisualIdentity.GOLD, 30, stars >= 3)
+		for ms in report.get("star_milestones", []):
+			_add_row("HITO DE ESTRELLAS: %s  (premio cobrado)" % str(ms), VisualIdentity.GOLD, 26, true)
 		if stars < 3:
 			_add_row("3 estrellas: gana sin bajas y en pocas rondas", VisualIdentity.INK_SOFT, 22)
 

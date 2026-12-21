@@ -1,21 +1,179 @@
 {
  "id": "goals",
- "description": "Guia de objetivos: el menu muestra el PRIMER objetivo sin cumplir, para que el jugador siempre sepa que hacer despues. Condiciones: counter (contador de GameState + min), owned (personajes en la coleccion), account_level (nivel de cuenta). 'screen' es la pantalla a la que lleva.",
+ "description": "Guia de objetivos: el menu muestra el PRIMER objetivo sin cumplir, para que el jugador siempre sepa que hacer despues. Condiciones: counter (contador de GameState + min), owned (personajes en la coleccion), account_level (nivel de cuenta), stars (estrellas totales), daily_claims (veces que se cobro la diaria). 'screen' es la pantalla a la que lleva.",
  "goals": [
-  { "id": "g_first_battle", "text": "Juega tu primera batalla", "screen": "history", "cond": { "type": "counter", "key": "combates_jugados", "min": 1 } },
-  { "id": "g_first_win", "text": "Gana una batalla", "screen": "history", "cond": { "type": "counter", "key": "victorias", "min": 1 } },
-  { "id": "g_summon", "text": "Haz tu primera invocacion", "screen": "summon", "cond": { "type": "counter", "key": "invocaciones", "min": 1 } },
-  { "id": "g_daily_missions", "text": "Cobra tus misiones y recompensa diaria", "screen": "missions", "cond": { "type": "counter", "key": "victorias", "min": 3 } },
-  { "id": "g_story", "text": "Completa 3 niveles de Historia", "screen": "history", "cond": { "type": "counter", "key": "historia_niveles", "min": 3 } },
-  { "id": "g_team", "text": "Reune 8 personajes", "screen": "summon", "cond": { "type": "owned", "min": 8 } },
-  { "id": "g_shop", "text": "Compra algo en la Tienda", "screen": "shop", "cond": { "type": "counter", "key": "compras_tienda", "min": 1 } },
-  { "id": "g_evolve", "text": "Evoluciona un personaje", "screen": "evolution", "cond": { "type": "counter", "key": "evoluciones", "min": 1 } },
-  { "id": "g_mutate", "text": "Muta un personaje", "screen": "mutations", "cond": { "type": "counter", "key": "mutaciones", "min": 1 } },
-  { "id": "g_event", "text": "Completa un Evento", "screen": "events", "cond": { "type": "counter", "key": "eventos_completados", "min": 1 } },
-  { "id": "g_items", "text": "Consigue un objeto equipable", "screen": "equipment", "cond": { "type": "counter", "key": "objetos_obtenidos", "min": 1 } },
-  { "id": "g_level5", "text": "Alcanza el nivel de cuenta 5", "screen": "profile", "cond": { "type": "account_level", "min": 5 } },
-  { "id": "g_20wins", "text": "Consigue 20 victorias", "screen": "history", "cond": { "type": "counter", "key": "victorias", "min": 20 } },
-  { "id": "g_collection", "text": "Reune 30 personajes", "screen": "collection", "cond": { "type": "owned", "min": 30 } },
-  { "id": "g_level15", "text": "Alcanza el nivel de cuenta 15", "screen": "profile", "cond": { "type": "account_level", "min": 15 } }
+  {
+   "id": "g_first_battle",
+   "text": "Juega tu primera batalla",
+   "screen": "history",
+   "cond": {
+    "type": "counter",
+    "key": "combates_jugados",
+    "min": 1
+   }
+  },
+  {
+   "id": "g_first_win",
+   "text": "Gana una batalla",
+   "screen": "history",
+   "cond": {
+    "type": "counter",
+    "key": "victorias",
+    "min": 1
+   }
+  },
+  {
+   "id": "g_summon",
+   "text": "Haz tu primera invocacion",
+   "screen": "summon",
+   "cond": {
+    "type": "counter",
+    "key": "invocaciones",
+    "min": 1
+   }
+  },
+  {
+   "id": "g_daily_missions",
+   "text": "Cobra tus misiones y recompensa diaria",
+   "screen": "missions",
+   "cond": {
+    "type": "counter",
+    "key": "victorias",
+    "min": 3
+   }
+  },
+  {
+   "id": "g_story",
+   "text": "Completa 3 niveles de Historia",
+   "screen": "history",
+   "cond": {
+    "type": "counter",
+    "key": "historia_niveles",
+    "min": 3
+   }
+  },
+  {
+   "id": "g_stars10",
+   "text": "Consigue 10 estrellas en total",
+   "screen": "history",
+   "cond": {
+    "type": "stars",
+    "min": 10
+   }
+  },
+  {
+   "id": "g_team",
+   "text": "Reune 8 personajes",
+   "screen": "summon",
+   "cond": {
+    "type": "owned",
+    "min": 8
+   }
+  },
+  {
+   "id": "g_shop",
+   "text": "Compra algo en la Tienda",
+   "screen": "shop",
+   "cond": {
+    "type": "counter",
+    "key": "compras_tienda",
+    "min": 1
+   }
+  },
+  {
+   "id": "g_evolve",
+   "text": "Evoluciona un personaje",
+   "screen": "evolution",
+   "cond": {
+    "type": "counter",
+    "key": "evoluciones",
+    "min": 1
+   }
+  },
+  {
+   "id": "g_mutate",
+   "text": "Muta un personaje",
+   "screen": "mutations",
+   "cond": {
+    "type": "counter",
+    "key": "mutaciones",
+    "min": 1
+   }
+  },
+  {
+   "id": "g_event",
+   "text": "Completa un Evento",
+   "screen": "events",
+   "cond": {
+    "type": "counter",
+    "key": "eventos_completados",
+    "min": 1
+   }
+  },
+  {
+   "id": "g_daily3",
+   "text": "Reclama la recompensa diaria 3 veces",
+   "screen": "main_menu",
+   "cond": {
+    "type": "daily_claims",
+    "min": 3
+   }
+  },
+  {
+   "id": "g_items",
+   "text": "Consigue un objeto equipable",
+   "screen": "equipment",
+   "cond": {
+    "type": "counter",
+    "key": "objetos_obtenidos",
+    "min": 1
+   }
+  },
+  {
+   "id": "g_level5",
+   "text": "Alcanza el nivel de cuenta 5",
+   "screen": "profile",
+   "cond": {
+    "type": "account_level",
+    "min": 5
+   }
+  },
+  {
+   "id": "g_20wins",
+   "text": "Consigue 20 victorias",
+   "screen": "history",
+   "cond": {
+    "type": "counter",
+    "key": "victorias",
+    "min": 20
+   }
+  },
+  {
+   "id": "g_stars50",
+   "text": "Consigue 50 estrellas en total",
+   "screen": "history",
+   "cond": {
+    "type": "stars",
+    "min": 50
+   }
+  },
+  {
+   "id": "g_collection",
+   "text": "Reune 30 personajes",
+   "screen": "collection",
+   "cond": {
+    "type": "owned",
+    "min": 30
+   }
+  },
+  {
+   "id": "g_level15",
+   "text": "Alcanza el nivel de cuenta 15",
+   "screen": "profile",
+   "cond": {
+    "type": "account_level",
+    "min": 15
+   }
+  }
  ]
 }

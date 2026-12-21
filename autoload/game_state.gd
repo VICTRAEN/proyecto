@@ -847,6 +847,43 @@ func best_stars(key: String) -> int:
 	return int(stage_stars.get(key, 0))
 
 
+## v27: hitos de estrellas totales (data/guide/star_milestones.json), pagados una vez.
+var star_milestones_claimed: Array = []
+
+
+func total_stars() -> int:
+	var n := 0
+	for k in stage_stars:
+		n += int(stage_stars[k])
+	return n
+
+
+static func star_milestones() -> Array:
+	var path := "res://data/guide/star_milestones.json"
+	if not FileAccess.file_exists(path):
+		return []
+	var parsed = JSON.parse_string(FileAccess.get_file_as_string(path))
+	var out: Array = []
+	if parsed is Dictionary:
+		for m in (parsed as Dictionary).get("milestones", []):
+			if m is Dictionary and int((m as Dictionary).get("stars", 0)) > 0 and (m as Dictionary).get("reward", null) is Dictionary:
+				out.append(m)
+	return out
+
+
+## Paga los hitos alcanzados y aun no cobrados. Devuelve la lista de {stars, reward}.
+func claim_star_milestones() -> Array:
+	var paid: Array = []
+	var total := total_stars()
+	for m in star_milestones():
+		var need := int(m["stars"])
+		if total >= need and not star_milestones_claimed.has(need):
+			star_milestones_claimed.append(need)
+			TutorialRewards.pay(self, m["reward"])
+			paid.append(m)
+	return paid
+
+
 func _award_stars() -> Dictionary:
 	var info := last_battle_info
 	var stage := current_stage()
@@ -858,7 +895,11 @@ func _award_stars() -> Dictionary:
 	if gained > 0:
 		stage_stars[key] = stars
 		add_gems(gems_paid)
-	return { "stars": stars, "star_gems": gems_paid, "star_best": maxi(stars, before) }
+	var milestones := claim_star_milestones()
+	var milestone_texts: Array = []
+	for m in milestones:
+		milestone_texts.append("%d estrellas" % int(m["stars"]))
+	return { "stars": stars, "star_gems": gems_paid, "star_best": maxi(stars, before), "star_milestones": milestone_texts }
 
 
 ## --- v25: BARRIDO ------------------------------------------------------------------
@@ -5119,6 +5160,7 @@ func build_save_payload() -> Dictionary:
 		"account": account.to_dict(),
 		"daily_login": daily.to_dict(),
 		"stage_stars": stage_stars,
+		"star_milestones_claimed": star_milestones_claimed,
 		"tutorial_seen": tutorial_seen,
 		"profile": profile.to_dict(),
 		"equipment": equipment.to_dict(),
@@ -5323,6 +5365,11 @@ func load_game() -> bool:
 	if data.get("counters", {}) is Dictionary:
 		played = int((data["counters"] as Dictionary).get("combates_jugados", 0))
 	tutorial_seen = bool(data.get("tutorial_seen", played > 0))
+	star_milestones_claimed = []
+	var raw_ms = data.get("star_milestones_claimed", [])
+	if raw_ms is Array:
+		for v in raw_ms:
+			star_milestones_claimed.append(int(v))
 	stage_stars = {}
 	var raw_stars = data.get("stage_stars", {})
 	if raw_stars is Dictionary:

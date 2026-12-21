@@ -965,3 +965,8 @@ batalla (monedas, XP, contadores, misiones) sin combatir. No gasta nada. Torre, 
 Paginas (`title`,`text`) que ve una sola vez el jugador nuevo, y `reward` (formato core/rewards.gd) que se paga al terminar.
 Se guarda `tutorial_seen`; partidas antiguas con combates jugados la dan por vista. Al elegir objetivo en combate, cada rival
 muestra VENTAJA/RESISTE segun el tipo (solo informativo).
+
+## Hitos de estrellas (`data/guide/star_milestones.json`, v27)
+Suma de las mejores marcas de todas las batallas; cada hito (`stars`, `reward`) se paga solo, una vez, y se guarda en
+`star_milestones_claimed`. El dano estimado que se ve al elegir objetivo usa `BattleMath.estimate_damage` (misma formula que
+el golpe real, sin dado). Nuevas condiciones de objetivo: `stars`, `daily_claims`.

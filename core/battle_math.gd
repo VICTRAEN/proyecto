@@ -49,6 +49,18 @@ static func crit_chance(unit: CombatUnit) -> float:
 	return clampf(unit.crit_rate(), 0.0, 1.0)
 
 
+## v27: dano ESPERADO de un golpe (sin dado: sin critico, sin esquiva y variacion media). Es la
+## MISMA formula que deal_damage, y la usa el combate para enseñar el numero al elegir objetivo.
+static func estimate_damage(attacker: CombatUnit, defender: CombatUnit, power: float, pierce_extra: float = 0.0, power_mult: float = 1.0) -> int:
+	var raw := attacker.attack() * (power / 100.0) * power_mult
+	var pierce := clampf(pierce_extra + attacker.stats.get_stat("pierce"), 0.0, MAX_PIERCE)
+	var mitigated := maxf(1.0, raw - defender.defense() * DEF_FACTOR * (1.0 - pierce))
+	var total := mitigated * type_multiplier(attacker.type, defender.type)
+	total *= (1.0 + attacker.stats.get_stat("dmg_dealt")) * (1.0 + defender.stats.get_stat("dmg_taken"))
+	total *= 1.0 - clampf(defender.stats.get_stat("dmg_reduction"), 0.0, MAX_REDUCTION)
+	return int(roundf(total * (VARIANCE_MIN + VARIANCE_MAX) * 0.5))
+
+
 ## Resuelve un golpe y lo aplica. Devuelve un resultado que la UI sabe pintar.
 static func deal_damage(attacker: CombatUnit, defender: CombatUnit, power: float, ctx: Dictionary) -> Dictionary:
 	var rng: RandomNumberGenerator = ctx["rng"]

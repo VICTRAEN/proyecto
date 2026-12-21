@@ -361,7 +361,7 @@ func refresh() -> void:
 		GameState.total_count(),
 	]
 	var done := GameState.completed_stages.size()
-	footer_label.text = "Batallas superadas: %d de %d" % [done, DB.all_stages().size()]
+	footer_label.text = "Batallas superadas: %d de %d   |   Estrellas: %d" % [done, DB.all_stages().size(), GameState.total_stars()]
 	_refresh_badges()
 	_maybe_show_daily()
 
@@ -408,6 +408,9 @@ var _goal_screen := "missions"
 
 
 func _on_goal_pressed() -> void:
+	if _goal_screen == "main_menu":
+		show_daily_popup()
+		return
 	_goto(_goal_screen)
 
 

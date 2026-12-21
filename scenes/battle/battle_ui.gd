@@ -1142,14 +1142,24 @@ func _show_type_hints(candidates: Array) -> void:
 		if not cards.has(key):
 			continue
 		var mult := BattleMath.type_multiplier(String(current_actor.type), String(unit.type))
-		if is_equal_approx(mult, 1.0):
+		var skill: Dictionary = current_actor.skill_by_kind(pending_kind)
+		var power := float(skill.get("power", 0.0))
+		var estimate := BattleMath.estimate_damage(current_actor, unit, power, float(skill.get("pierce", 0.0))) * maxi(1, int(skill.get("hits", 1))) if power > 0.0 else 0
+		var tag := ""
+		if mult > 1.0:
+			tag = "VENTAJA x%.2f" % mult
+		elif mult < 1.0:
+			tag = "RESISTE x%.2f" % mult
+		if estimate > 0:
+			tag += ("\n" if not tag.is_empty() else "") + "~%d" % estimate
+		if tag.is_empty():
 			continue
 		var hint := Label.new()
 		hint.name = "TypeHint"
 		hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		hint.text = "VENTAJA x%.2f" % mult if mult > 1.0 else "RESISTE x%.2f" % mult
+		hint.text = tag
 		hint.add_theme_font_size_override("font_size", 18)
-		hint.add_theme_color_override("font_color", Color(0.45, 1.0, 0.55) if mult > 1.0 else Color(1.0, 0.5, 0.45))
+		hint.add_theme_color_override("font_color", Color(0.45, 1.0, 0.55) if mult > 1.0 else (Color(1.0, 0.5, 0.45) if mult < 1.0 else Color(1, 1, 1)))
 		hint.add_theme_color_override("font_outline_color", Color(0, 0, 0, 1))
 		hint.add_theme_constant_override("outline_size", 5)
 		hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER

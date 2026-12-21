@@ -1,0 +1,12 @@
+{
+ "id": "star_milestones",
+ "description": "Hitos de ESTRELLAS TOTALES (suma de la mejor marca de todas las batallas). Al alcanzar cada hito se paga su premio una sola vez, automaticamente. Formato de premio = core/rewards.gd.",
+ "milestones": [
+  { "stars": 5, "reward": { "gems": 20 } },
+  { "stars": 15, "reward": { "coins": 2000, "gems": 30 } },
+  { "stars": 30, "reward": { "gems": 60 } },
+  { "stars": 60, "reward": { "coins": 5000, "gems": 100 } },
+  { "stars": 100, "reward": { "gems": 200 } },
+  { "stars": 150, "reward": { "coins": 10000, "gems": 300 } }
+ ]
+}

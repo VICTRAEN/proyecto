@@ -28,6 +28,10 @@ static func is_met(goal: Dictionary, gs) -> bool:
 			return int(gs.owned_count()) >= minimum
 		"account_level":
 			return int(gs.account.level()) >= minimum
+		"stars":
+			return int(gs.total_stars()) >= minimum
+		"daily_claims":
+			return int(gs.daily.total_claims) >= minimum
 	return true
 
 
