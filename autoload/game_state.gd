@@ -861,12 +861,45 @@ func _award_stars() -> Dictionary:
 	return { "stars": stars, "star_gems": gems_paid, "star_best": maxi(stars, before) }
 
 
+## --- v25: BARRIDO ------------------------------------------------------------------
+## Una batalla de Historia o suelta con 3 estrellas se puede BARRER: repite el pago de la batalla
+## sin combatir (mismas monedas, XP, contadores y misiones que ganarla). Maximo SWEEP_MAX por vez.
+const SWEEP_MAX := 5
+var last_battle_ids: Array = []
+
+
+func can_sweep() -> bool:
+	if battle_source != BATTLE_STORY and battle_source != BATTLE_STAGE:
+		return false
+	return best_stars(battle_star_key()) >= 3 and not last_battle_ids.is_empty()
+
+
+## Devuelve { ok, runs, coins, xp }. No gasta nada del jugador: es solo la recompensa repetida.
+func sweep(times: int) -> Dictionary:
+	times = clampi(times, 1, SWEEP_MAX)
+	if not can_sweep():
+		return { "ok": false, "runs": 0, "coins": 0, "xp": 0 }
+	var coins_total := 0
+	var xp_total := 0
+	var runs := 0
+	for i in times:
+		last_battle_info = { "rounds": 1, "fallen": 0 }
+		var report := grant_battle_rewards(begin_battle(), last_battle_ids, true)
+		if not bool(report.get("granted", false)):
+			break
+		coins_total += int(report.get("coins", 0))
+		xp_total += int(report.get("xp", 0))
+		runs += 1
+	return { "ok": runs > 0, "runs": runs, "coins": coins_total, "xp": xp_total }
+
+
 func grant_battle_rewards(token: int, ally_ids: Array, victory: bool) -> Dictionary:
 	# Una batalla solo paga una vez. Si el token no es el de la batalla en curso,
 	# o si esa batalla ya ha cobrado, no se entrega nada.
 	if token != battle_token or _rewarded_token == token:
 		return _empty_report()
 	_rewarded_token = token
+	last_battle_ids = ally_ids.duplicate()
 	# X.3: el campo de entrenamiento es un SANDBOX: ni contadores, ni misiones, ni XP, ni guardado.
 	if battle_source == BATTLE_MODE and modes.is_sandbox():
 		last_battle_info = {}

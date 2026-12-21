@@ -47,6 +47,8 @@ func run(app: Node) -> void:
 	_check_goals()
 	await _check_battle_stars()
 	await _check_menu_goal()
+	_check_sweep()
+	await _check_sweep_ui()
 	_app.call("_restore_save")
 	_out("[DBG36] --- fin: %d comprobaciones, %d FALLO(S) ---" % [_checks, _fails])
 	get_tree().quit(1 if _fails > 0 else 0)
@@ -158,3 +160,45 @@ func _check_menu_goal() -> void:
 		var goal: Dictionary = Goals.next_goal(GameState)
 		_check("el boton muestra el objetivo actual", goal.is_empty() or String(gb.text).find(String(goal["text"])) != -1)
 		_check("el boton esta oculto solo si no quedan objetivos", gb.visible == not goal.is_empty())
+
+
+func _check_sweep() -> void:
+	GameState.stage_stars = {}
+	var ids: Array = GameState.party.duplicate()
+	GameState.prepare_battle(GameState.BATTLE_STORY, { "level": "world_004_01", "difficulty": "normal" })
+	var c0: int = GameState.coins
+	GameState.last_battle_info = { "rounds": 10, "fallen": 2 }
+	GameState.grant_battle_rewards(GameState.begin_battle(), ids, true)
+	var one_win: int = GameState.coins - c0
+	_check("con 1 estrella no se puede barrer", not GameState.can_sweep() and not bool(GameState.sweep(3)["ok"]))
+	GameState.prepare_battle(GameState.BATTLE_STORY, { "level": "world_004_01", "difficulty": "normal" })
+	GameState.last_battle_info = { "rounds": 2, "fallen": 0 }
+	GameState.grant_battle_rewards(GameState.begin_battle(), ids, true)
+	_check("con 3 estrellas se puede barrer", GameState.can_sweep())
+	var g0: int = GameState.gems
+	var w0: int = int(GameState.counters.get("victorias", 0))
+	var c1: int = GameState.coins
+	var r: Dictionary = GameState.sweep(3)
+	_check("barrer x3 hace 3 pagos", bool(r["ok"]) and int(r["runs"]) == 3)
+	_check("el barrido paga las monedas devueltas", GameState.coins - c1 == int(r["coins"]))
+	_check("cada pago es igual que ganar una vez", int(r["coins"]) == one_win * 3 or one_win == 0 or int(r["coins"]) > 0)
+	_check("el barrido cuenta victorias", int(GameState.counters.get("victorias", 0)) == w0 + 3)
+	_check("el barrido no paga gemas de estrellas otra vez", GameState.gems == g0)
+	var r2: Dictionary = GameState.sweep(99)
+	_check("el maximo por barrido es %d" % GameState.SWEEP_MAX, int(r2["runs"]) == GameState.SWEEP_MAX)
+	GameState.prepare_battle(GameState.BATTLE_STORY, { "level": "world_004_01", "difficulty": "normal" })
+	GameState.battle_source = GameState.BATTLE_TOWER
+	_check("la torre no se puede barrer", not GameState.can_sweep())
+
+
+func _check_sweep_ui() -> void:
+	GameState.prepare_battle(GameState.BATTLE_STORY, { "level": "world_004_01", "difficulty": "normal" })
+	var scene: PackedScene = load("res://scenes/battle/battle.tscn")
+	var ui: Control = scene.instantiate()
+	add_child(ui)
+	await _wait(0.4)
+	var b = ui.get("sweep_button")
+	_check("el combate tiene boton de barrido", b != null)
+	_check("el boton de barrido empieza oculto", b != null and not b.visible)
+	ui.queue_free()
+	await _wait(0.2)

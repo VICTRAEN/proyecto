@@ -178,6 +178,18 @@ func _ready() -> void:
 	special_button.pressed.connect(_on_special_pressed)
 	cancel_button.pressed.connect(_cancel_targeting)
 	restart_button.pressed.connect(_on_restart_pressed)
+	# v25: BARRIDO tras una victoria con 3 estrellas (historia/stage): repite la recompensa sin combatir.
+	sweep_button = Button.new()
+	sweep_button.name = "SweepButton"
+	sweep_button.text = "BARRER x%d" % GameState.SWEEP_MAX
+	sweep_button.visible = false
+	sweep_button.custom_minimum_size = restart_button.custom_minimum_size
+	sweep_button.size_flags_horizontal = restart_button.size_flags_horizontal
+	sweep_button.add_theme_font_size_override("font_size", restart_button.get_theme_font_size("font_size"))
+	VisualIdentity.tint_button(sweep_button, VisualIdentity.CYAN)
+	sweep_button.pressed.connect(_on_sweep_pressed)
+	restart_button.get_parent().add_child(sweep_button)
+	restart_button.get_parent().move_child(sweep_button, restart_button.get_index() + 1)
 	exit_button.pressed.connect(_on_exit_pressed)
 	result_exit_button.pressed.connect(_on_result_continue)
 	info_panel.closed.connect(_on_info_closed)
@@ -286,6 +298,7 @@ func _on_reserve_entered(out_unit, in_unit, slot_index: int) -> void:
 
 
 ## Quien estaba vivo en el ultimo repintado (para detectar un KO y animarlo una sola vez).
+var sweep_button: Button = null
 var _alive_seen: Dictionary = {}
 ## v23: combo de golpes aliados seguidos y dano total por aliado (para el MVP).
 var _combo := 0
@@ -865,6 +878,14 @@ func _on_domain_ended(_unit, _definition: Dictionary, reason: String) -> void:
 	_refresh_all()
 
 
+func _on_sweep_pressed() -> void:
+	var result: Dictionary = GameState.sweep(GameState.SWEEP_MAX)
+	if bool(result.get("ok", false)):
+		GameAudio.play("victory")
+		_spawn_banner("BARRIDO x%d  +%d monedas  +%d XP" % [int(result["runs"]), int(result["coins"]), int(result["xp"])], GOLD)
+	sweep_button.visible = false
+
+
 func _on_restart_pressed() -> void:
 	# Otra batalla con las mismas reglas, sin salir del combate. Si la escena se
 	# juega suelta (sin el App alrededor), se recarga la escena.
@@ -1031,7 +1052,10 @@ func _grant_rewards(victory: bool) -> Dictionary:
 		return { "xp": 0, "coins": 0, "characters": [], "granted": false, "unlocked": [] }
 	_rewards_claimed = true
 	var ids: Array = manager.participant_ids()
-	return GameState.grant_battle_rewards(battle_token, ids, victory)
+	var report := GameState.grant_battle_rewards(battle_token, ids, victory)
+	if sweep_button != null:
+		sweep_button.visible = victory and GameState.can_sweep()
+	return report
 
 
 ## --- Identidad visual del HUD ------------------------------------------------

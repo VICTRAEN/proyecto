@@ -956,3 +956,7 @@ NUEVA paga 5 gemas una sola vez (`GameState.STAR_GEMS`).
 ## Guia de objetivos (`data/guide/goals.json`, v24)
 Lista ordenada; el menu muestra el primer objetivo sin cumplir. Condiciones: `counter` (`key`,`min`), `owned` (`min`),
 `account_level` (`min`). `screen` = pantalla a la que lleva el boton. Solo lee el estado, no da premios.
+
+## Barrido (v25)
+Tras ganar con 3 estrellas una batalla de Historia o suelta, el resultado ofrece BARRER x5: repite el pago de esa
+batalla (monedas, XP, contadores, misiones) sin combatir. No gasta nada. Torre, eventos y modos no se barren.
