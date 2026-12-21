@@ -431,6 +431,9 @@ func _refresh_badges() -> void:
 
 
 func _maybe_show_daily() -> void:
+	if not GameState.tutorial_seen:
+		show_tutorial()
+		return
 	if _daily_shown or not GameState.daily.can_claim():
 		return
 	_daily_shown = true
@@ -452,6 +455,7 @@ func _reward_text(reward: Dictionary) -> String:
 func show_daily_popup() -> void:
 	var old := get_node_or_null("DailyOverlay")
 	if old != null:
+		remove_child(old)
 		old.queue_free()
 	var overlay := ColorRect.new()
 	overlay.name = "DailyOverlay"
@@ -544,3 +548,90 @@ func _goto(screen: String) -> void:
 ## donde se ve el enemigo, la dificultad, las recompensas y el equipo que llevas.
 func _play() -> void:
 	_goto("stage_select")
+
+
+## --- v26: bienvenida para jugadores nuevos --------------------------------------------
+
+var _tutorial_page := 0
+
+
+func tutorial_pages() -> Array:
+	if not FileAccess.file_exists("res://data/guide/tutorial.json"):
+		return []
+	var parsed = JSON.parse_string(FileAccess.get_file_as_string("res://data/guide/tutorial.json"))
+	if parsed is Dictionary and (parsed as Dictionary).get("pages", null) is Array:
+		return (parsed as Dictionary)["pages"]
+	return []
+
+
+## Ventana paginada (SIGUIENTE / EMPEZAR). Al terminar paga el regalo una sola vez.
+func show_tutorial() -> void:
+	var pages := tutorial_pages()
+	if pages.is_empty():
+		GameState.complete_tutorial()
+		return
+	_tutorial_page = 0
+	var old := get_node_or_null("TutorialOverlay")
+	if old != null:
+		remove_child(old)
+		old.queue_free()
+	var overlay := ColorRect.new()
+	overlay.name = "TutorialOverlay"
+	overlay.color = Color(0, 0, 0, 0.78)
+	overlay.mouse_filter = Control.MOUSE_FILTER_STOP
+	overlay.z_index = 70
+	add_child(overlay)
+	overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var center := CenterContainer.new()
+	overlay.add_child(center)
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var panel := PanelContainer.new()
+	panel.add_theme_stylebox_override("panel", VI.chip(VI.CYAN, 0.97))
+	center.add_child(panel)
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 16)
+	box.custom_minimum_size = Vector2(840, 0)
+	panel.add_child(box)
+	var title := Label.new()
+	title.name = "TutorialTitle"
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.add_theme_font_size_override("font_size", VI.FONT_SECTION)
+	title.add_theme_color_override("font_color", VI.CYAN)
+	box.add_child(title)
+	var body := Label.new()
+	body.name = "TutorialBody"
+	body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	body.custom_minimum_size = Vector2(0, 260)
+	body.add_theme_font_size_override("font_size", VI.FONT_BODY)
+	box.add_child(body)
+	var next := Button.new()
+	next.name = "TutorialNext"
+	next.custom_minimum_size = Vector2(0, 80)
+	next.add_theme_font_size_override("font_size", VI.FONT_BODY)
+	VI.tint_button(next, VI.CYAN)
+	box.add_child(next)
+	next.pressed.connect(_on_tutorial_next.bind(overlay, title, body, next))
+	_fill_tutorial(title, body, next)
+
+
+func _fill_tutorial(title: Label, body: Label, next: Button) -> void:
+	var pages := tutorial_pages()
+	var page: Dictionary = pages[_tutorial_page]
+	title.text = "%s  (%d/%d)" % [String(page.get("title", "")), _tutorial_page + 1, pages.size()]
+	body.text = String(page.get("text", ""))
+	next.text = "EMPEZAR (+REGALO)" if _tutorial_page >= pages.size() - 1 else "SIGUIENTE"
+
+
+func _on_tutorial_next(overlay: Control, title: Label, body: Label, next: Button) -> void:
+	_tutorial_page += 1
+	if _tutorial_page < tutorial_pages().size():
+		_fill_tutorial(title, body, next)
+		return
+	var paid := GameState.complete_tutorial()
+	if not paid.is_empty():
+		GameAudio.play("victory")
+	_coins_chip.call("set_value", GameState.coins)
+	_gems_chip.call("set_value", GameState.gems)
+	if is_instance_valid(overlay):
+		overlay.queue_free()
+	_maybe_show_daily()

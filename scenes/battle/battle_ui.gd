@@ -59,6 +59,7 @@ const BossFx := preload("res://ui/boss_fx.gd")
 ## desventaja de tipo) se quedan aqui con nombre propio porque solo los usa la
 ## notificacion flotante de un golpe.
 const GOLD := VisualIdentity.GOLD
+const BattleMath := preload("res://core/battle_math.gd")
 const DAMAGE_COLOR := VisualIdentity.INK
 const HEAL_COLOR := VisualIdentity.GREEN
 const EFFECT_COLOR := VisualIdentity.INK_SOFT
@@ -1126,7 +1127,45 @@ func _begin_targeting(kind: String, candidates: Array) -> void:
 	cancel_button.visible = true
 	action_row.visible = true
 	action_hint.text = "Elige objetivo"
+	_show_type_hints(candidates)
 	_refresh_all()
+
+
+## v26: al elegir objetivo, cada rival muestra si tu tipo le gana (verde) o pierde (rojo).
+## Solo informa: no cambia ningun calculo (BattleMath.type_multiplier ya decide el dano).
+func _show_type_hints(candidates: Array) -> void:
+	_clear_type_hints()
+	if current_actor == null:
+		return
+	for unit in candidates:
+		var key := String(unit.source_key)
+		if not cards.has(key):
+			continue
+		var mult := BattleMath.type_multiplier(String(current_actor.type), String(unit.type))
+		if is_equal_approx(mult, 1.0):
+			continue
+		var hint := Label.new()
+		hint.name = "TypeHint"
+		hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		hint.text = "VENTAJA x%.2f" % mult if mult > 1.0 else "RESISTE x%.2f" % mult
+		hint.add_theme_font_size_override("font_size", 18)
+		hint.add_theme_color_override("font_color", Color(0.45, 1.0, 0.55) if mult > 1.0 else Color(1.0, 0.5, 0.45))
+		hint.add_theme_color_override("font_outline_color", Color(0, 0, 0, 1))
+		hint.add_theme_constant_override("outline_size", 5)
+		hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		(cards[key] as Control).add_child(hint)
+		hint.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP, Control.PRESET_MODE_MINSIZE)
+
+
+func _clear_type_hints() -> void:
+	for key in cards.keys():
+		var card := cards[key] as Control
+		if card == null:
+			continue
+		var h := card.get_node_or_null("TypeHint")
+		if h != null:
+			card.remove_child(h)
+			h.queue_free()
 
 
 func _is_candidate(target: CombatUnit) -> bool:
@@ -1159,6 +1198,7 @@ func _cancel_targeting() -> void:
 
 
 func _clear_targeting() -> void:
+	_clear_type_hints()
 	pending_kind = ""
 	target_candidates = []
 	if cancel_button != null:

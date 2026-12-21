@@ -960,3 +960,8 @@ Lista ordenada; el menu muestra el primer objetivo sin cumplir. Condiciones: `co
 ## Barrido (v25)
 Tras ganar con 3 estrellas una batalla de Historia o suelta, el resultado ofrece BARRER x5: repite el pago de esa
 batalla (monedas, XP, contadores, misiones) sin combatir. No gasta nada. Torre, eventos y modos no se barren.
+
+## Bienvenida (`data/guide/tutorial.json`, v26)
+Paginas (`title`,`text`) que ve una sola vez el jugador nuevo, y `reward` (formato core/rewards.gd) que se paga al terminar.
+Se guarda `tutorial_seen`; partidas antiguas con combates jugados la dan por vista. Al elegir objetivo en combate, cada rival
+muestra VENTAJA/RESISTE segun el tipo (solo informativo).

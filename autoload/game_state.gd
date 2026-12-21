@@ -1703,6 +1703,24 @@ var account = Account.new(self)
 ## v23: recompensa diaria con racha (core/daily_login.gd).
 const DailyLogin := preload("res://core/daily_login.gd")
 var daily = DailyLogin.new(self)
+
+## v26: bienvenida de jugador nuevo (data/guide/tutorial.json). Se ve y se cobra una sola vez.
+const TutorialRewards := preload("res://core/rewards.gd")
+var tutorial_seen := false
+
+
+## Marca la bienvenida como vista y paga su regalo UNA vez. Devuelve el premio pagado ({} si ya estaba vista).
+func complete_tutorial() -> Dictionary:
+	if tutorial_seen:
+		return {}
+	tutorial_seen = true
+	var paid := {}
+	if FileAccess.file_exists("res://data/guide/tutorial.json"):
+		var parsed = JSON.parse_string(FileAccess.get_file_as_string("res://data/guide/tutorial.json"))
+		if parsed is Dictionary and (parsed as Dictionary).get("reward", null) is Dictionary:
+			paid = TutorialRewards.pay(self, (parsed as Dictionary)["reward"])
+	save_game()
+	return paid
 ## v16: perfil, vitrina y personalizacion del menu (core/player_profile.gd).
 const PlayerProfile := preload("res://core/player_profile.gd")
 var profile = PlayerProfile.new(self)
@@ -5101,6 +5119,7 @@ func build_save_payload() -> Dictionary:
 		"account": account.to_dict(),
 		"daily_login": daily.to_dict(),
 		"stage_stars": stage_stars,
+		"tutorial_seen": tutorial_seen,
 		"profile": profile.to_dict(),
 		"equipment": equipment.to_dict(),
 		"modes": modes.to_dict(),
@@ -5299,6 +5318,11 @@ func load_game() -> bool:
 	# (el progreso se lee del roster, asi que lo que ya cumplia sale listo para cobrar).
 	account.from_dict(data.get("account", {}))
 	daily.from_dict(data.get("daily_login", {}))
+	# Partidas anteriores a la v26 no traen la marca: un jugador que ya ha combatido no necesita bienvenida.
+	var played := 0
+	if data.get("counters", {}) is Dictionary:
+		played = int((data["counters"] as Dictionary).get("combates_jugados", 0))
+	tutorial_seen = bool(data.get("tutorial_seen", played > 0))
 	stage_stars = {}
 	var raw_stars = data.get("stage_stars", {})
 	if raw_stars is Dictionary:

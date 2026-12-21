@@ -368,10 +368,11 @@ func _check_main_menu() -> void:
 	var menu := _screen("main_menu")
 	menu.call("refresh")
 	# v23: la ventana de recompensa diaria (si sale) no cuenta como boton del menu.
-	var daily_overlay := menu.get_node_or_null("DailyOverlay")
-	if daily_overlay != null:
-		menu.remove_child(daily_overlay)
-		daily_overlay.free()
+	for overlay_name in ["DailyOverlay", "TutorialOverlay"]:
+		var stale_overlay := menu.get_node_or_null(overlay_name)
+		if stale_overlay != null:
+			menu.remove_child(stale_overlay)
+			stale_overlay.free()
 	var buttons: Array = menu.find_children("*", "Button", true, false)
 	_check("el menu tiene los 18 botones (JUGAR, HISTORIA, los grupos, TORRE, TIENDA, PERFIL, OBJETOS EQUIPABLES, MODOS DE JUEGO y, desde la v22 COMO SE JUEGA y desde la v23 el OBJETIVO)", buttons.size() == 18)
 	for raw_button in buttons:

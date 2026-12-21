@@ -5,6 +5,7 @@ extends Node
 
 const RESULTS_PATH := "res://dbg36_resultados.txt"
 const Goals := preload("res://core/goals.gd")
+const BattleMath := preload("res://core/battle_math.gd")
 
 var _app: Node = null
 var _fails := 0
@@ -49,6 +50,8 @@ func run(app: Node) -> void:
 	await _check_menu_goal()
 	_check_sweep()
 	await _check_sweep_ui()
+	await _check_tutorial()
+	await _check_type_hints()
 	_app.call("_restore_save")
 	_out("[DBG36] --- fin: %d comprobaciones, %d FALLO(S) ---" % [_checks, _fails])
 	get_tree().quit(1 if _fails > 0 else 0)
@@ -200,5 +203,80 @@ func _check_sweep_ui() -> void:
 	var b = ui.get("sweep_button")
 	_check("el combate tiene boton de barrido", b != null)
 	_check("el boton de barrido empieza oculto", b != null and not b.visible)
+	ui.queue_free()
+	await _wait(0.2)
+
+
+func _check_tutorial() -> void:
+	GameState.tutorial_seen = false
+	GameState.meta.now_override = 40000 * 86400 + 100
+	GameState.daily.from_dict({})
+	_app.call("_show_screen", "main_menu")
+	await _wait(0.4)
+	var menu: Control = _app.get("_screens")["main_menu"]
+	# fuerza el repintado (la pantalla ya estaba activa)
+	menu.call("refresh")
+	await _wait(0.2)
+	var ov = menu.get_node_or_null("TutorialOverlay")
+	_check("jugador nuevo: sale la bienvenida", ov != null)
+	_check("la bienvenida tiene 4 paginas", menu.call("tutorial_pages").size() == 4)
+	_check("no sale la recompensa diaria encima de la bienvenida", menu.get_node_or_null("DailyOverlay") == null)
+	var c0: int = GameState.coins
+	var g0: int = GameState.gems
+	var next = ov.find_child("TutorialNext", true, false) if ov != null else null
+	_check("hay boton SIGUIENTE", next != null and next.text == "SIGUIENTE")
+	if next != null:
+		for i in 3:
+			next.emit_signal("pressed")
+		_check("la ultima pagina ofrece EMPEZAR", next.text.begins_with("EMPEZAR"))
+		_check("antes de terminar no se paga", GameState.coins == c0 and not GameState.tutorial_seen)
+		next.emit_signal("pressed")
+		await _wait(0.2)
+	_check("al terminar se paga 500 monedas y 30 gemas", GameState.coins == c0 + 500 and GameState.gems == g0 + 30)
+	_check("queda marcada como vista", GameState.tutorial_seen)
+	_check("el regalo no se paga dos veces", GameState.complete_tutorial().is_empty() and GameState.coins == c0 + 500)
+	_check("despues aparece la recompensa diaria", menu.get_node_or_null("DailyOverlay") != null)
+	GameState.save_game()
+	var text := FileAccess.get_file_as_string(GameState.SAVE_PATH)
+	_check("el guardado incluye tutorial_seen", text.find("tutorial_seen") != -1)
+	var dov = menu.get_node_or_null("DailyOverlay")
+	if dov != null:
+		dov.queue_free()
+	GameState.meta.now_override = 0
+
+
+func _check_type_hints() -> void:
+	GameState.prepare_battle(GameState.BATTLE_STORY, { "level": "world_004_01", "difficulty": "normal" })
+	var ui: Control = (load("res://scenes/battle/battle.tscn") as PackedScene).instantiate()
+	add_child(ui)
+	await _wait(0.6)
+	var mgr = ui.get("manager")
+	if mgr == null:
+		_check("combate para pistas de tipo", false)
+		ui.queue_free()
+		return
+	_tank(mgr)
+	for i in 60:
+		if ui.get("awaiting_input") and ui.get("current_actor") != null:
+			break
+		await _wait(0.1)
+	var actor = ui.get("current_actor")
+	_check("hay un aliado actuando", actor != null)
+	if actor != null:
+		# fuerza un rival de tipo con ventaja/desventaja frente al actor
+		var enemy = null
+		for e in mgr.enemies:
+			if e.alive:
+				enemy = e
+				break
+		var mult := BattleMath.type_multiplier(String(actor.type), String(enemy.type))
+		ui.call("_begin_targeting", "basic", [enemy])
+		var card: Control = ui.get("cards")[String(enemy.source_key)]
+		var hint = card.get_node_or_null("TypeHint")
+		_check("la pista de tipo aparece solo si hay ventaja o desventaja", (hint != null) == (not is_equal_approx(mult, 1.0)))
+		if hint != null:
+			_check("la pista dice VENTAJA o RESISTE segun el multiplicador", String(hint.text).begins_with("VENTAJA") == (mult > 1.0))
+		ui.call("_clear_targeting")
+		_check("al cancelar desaparece la pista", card.get_node_or_null("TypeHint") == null)
 	ui.queue_free()
 	await _wait(0.2)

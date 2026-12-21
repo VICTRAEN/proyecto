@@ -124,6 +124,7 @@ func _check_daily_save() -> void:
 func _check_menu() -> void:
 	GameState.meta.now_override = 30000 * 86400 + 100
 	GameState.daily.from_dict({})
+	GameState.tutorial_seen = true
 	_app.call("_show_screen", "main_menu")
 	await _wait(0.5)
 	var menu: Control = _app.get("_screens")["main_menu"]

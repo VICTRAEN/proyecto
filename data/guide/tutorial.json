@@ -1,0 +1,11 @@
+{
+ "id": "tutorial",
+ "description": "Bienvenida para jugadores nuevos: paginas cortas que se ven una sola vez (se puede repetir desde COMO SE JUEGA). Premio de bienvenida unico en 'reward' (formato core/rewards.gd).",
+ "reward": { "coins": 500, "gems": 30 },
+ "pages": [
+  { "title": "BIENVENIDO", "text": "Reune un equipo de hasta 4 personajes de anime y combate por turnos. Cada personaje tiene un TIPO: STR gana a AGL, AGL a INT, INT a TEQ, TEQ a PHY y PHY a STR (+25% de dano; al reves -20%)." },
+  { "title": "COMBATE", "text": "En tu turno elige ATAQUE (gana puntos de habilidad) o ESPECIAL (los gasta, maximo 3). Gana rapido y sin bajas para conseguir 3 estrellas: cada estrella nueva da gemas, y con 3 estrellas puedes BARRER la batalla." },
+  { "title": "CRECE", "text": "Invoca personajes en INVOCAR, sube de nivel combatiendo, evoluciona y equipa objetos. El boton verde OBJETIVO del menu siempre te dice que hacer a continuacion." },
+  { "title": "CADA DIA", "text": "Entra cada dia para cobrar la RECOMPENSA DIARIA (la racha de 7 dias da premios mayores) y mira las insignias rojas del menu: son cosas listas para cobrar. Regalo de bienvenida: 500 monedas y 30 gemas." }
+ ]
+}
