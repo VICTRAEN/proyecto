@@ -970,3 +970,9 @@ muestra VENTAJA/RESISTE segun el tipo (solo informativo).
 Suma de las mejores marcas de todas las batallas; cada hito (`stars`, `reward`) se paga solo, una vez, y se guarda en
 `star_milestones_claimed`. El dano estimado que se ve al elegir objetivo usa `BattleMath.estimate_damage` (misma formula que
 el golpe real, sin dado). Nuevas condiciones de objetivo: `stars`, `daily_claims`.
+
+## Desafio diario (`data/challenges/daily_challenge.json`, v29)
+`groups` (enemigos de data/enemies), `modifiers` (`scale` hp/atk/def/spd aplicado a los enemigos), `tiers` (3 niveles con
+`scale` y `reward`), `bonus_types`, `bonus_min`, `bonus_mult`. Cada dia (reloj local) se elige por fecha un grupo, un modificador
+y un tipo bonus: mismo dia = mismo desafio. Cada nivel se cobra una vez al dia; la racha cuenta dias seguidos con algun nivel superado.
+Se guarda en `modes.challenge`. Anadir variedad = anadir entradas al JSON.

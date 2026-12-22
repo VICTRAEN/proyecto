@@ -435,6 +435,10 @@ func _on_round_started(round_number: int, _order_names: Array) -> void:
 	round_label.text = "RONDA %d" % round_number
 	# v23: aviso grande de ronda (la primera tambien: marca el inicio del combate).
 	_spawn_banner("RONDA %d" % round_number, Color(0.85, 0.92, 1.0, 1.0))
+	# v29: el desafio diario recuerda su modificador al empezar.
+	if round_number == 1 and GameState.battle_source == GameState.BATTLE_MODE and GameState.modes.active_mode() == "challenge":
+		var mod_name := String(GameState.modes.ctx.get("name", "")).get_slice("(", 1).trim_suffix(")")
+		get_tree().create_timer(1.0).timeout.connect(func(): _spawn_banner(mod_name, Color(1.0, 0.55, 0.2, 1.0)))
 	# El orden ya tiene su propia zona en pantalla: el registro no lo repite.
 	_on_log_added("Ronda %d." % round_number, "system")
 

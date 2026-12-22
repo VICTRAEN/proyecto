@@ -1,6 +1,6 @@
 {
  "id": "goals",
- "description": "Guia de objetivos: el menu muestra el PRIMER objetivo sin cumplir, para que el jugador siempre sepa que hacer despues. Condiciones: counter (contador de GameState + min), owned (personajes en la coleccion), account_level (nivel de cuenta), stars (estrellas totales), daily_claims (veces que se cobro la diaria). 'screen' es la pantalla a la que lleva.",
+ "description": "Guia de objetivos: el menu muestra el PRIMER objetivo sin cumplir, para que el jugador siempre sepa que hacer despues. Condiciones: counter (contador de GameState + min), owned (personajes en la coleccion), account_level (nivel de cuenta), stars (estrellas totales), daily_claims (veces que se cobro la diaria), challenge_total (desafios diarios superados). 'screen' es la pantalla a la que lleva.",
  "goals": [
   {
    "id": "g_first_battle",
@@ -107,6 +107,15 @@
    "cond": {
     "type": "counter",
     "key": "eventos_completados",
+    "min": 1
+   }
+  },
+  {
+   "id": "g_challenge",
+   "text": "Supera un Desafio diario",
+   "screen": "modes",
+   "cond": {
+    "type": "challenge_total",
     "min": 1
    }
   },

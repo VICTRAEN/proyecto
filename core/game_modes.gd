@@ -27,6 +27,8 @@ const MODE_DUNGEON := "dungeon"
 const MODE_RUSH := "rush"
 const MODE_ROGUE := "rogue"
 const MODE_TRAINING := "training"
+const MODE_CHALLENGE := "challenge"
+const CHALLENGE_PATH := "res://data/challenges/daily_challenge.json"
 
 var gs = null
 var rng := RandomNumberGenerator.new()
@@ -38,6 +40,7 @@ var rush_best: Dictionary = {}   # difficulty -> { bosses, clears, runs, milesto
 var rush_run: Dictionary = {}
 var rogue_best: Dictionary = {}  # { depth, runs, milestones: [n...] }
 var rogue_run: Dictionary = {}
+var challenge: Dictionary = {}    # v29: { day, cleared: [tier ids], streak, best_streak, total }
 
 ## --- Estado de ejecucion (NO se guarda) ------------------------------------------------------
 var ctx: Dictionary = {}          # { mode, ... } de la batalla preparada
@@ -99,6 +102,8 @@ func enemy_data() -> Array:
 		stats["max_hp"] = maxf(1.0, roundf(float(stats.get("max_hp", 100)) * float(entry.get("hp", 1.0))))
 		stats["atk"] = maxf(1.0, roundf(float(stats.get("atk", 10)) * float(entry.get("atk", 1.0))))
 		stats["def"] = maxf(0.0, roundf(float(stats.get("def", 0)) * float(entry.get("def", 1.0))))
+		if entry.has("spd"):
+			stats["speed"] = maxf(1.0, roundf(float(stats.get("speed", 100)) * float(entry["spd"])))
 		d["stats"] = stats
 		out.append(d)
 	return out
@@ -185,6 +190,8 @@ func pay(ally_ids: Array, victory: bool) -> Dictionary:
 			_pay_rush(report, summary, victory)
 		MODE_ROGUE:
 			_pay_rogue(report, summary, victory)
+		MODE_CHALLENGE:
+			_pay_challenge(report, ally_ids, victory)
 	battle_summary = {}
 	last_report = report.duplicate(true)
 	return report
@@ -477,6 +484,118 @@ func dungeon_reward_text(dungeon_id: String, difficulty: String) -> String:
 				label = "copia de personaje"
 		parts.append("%s (%d%%)" % [label, int(round(float(drop.get("chance", 1.0)) * 100.0))])
 	return ", ".join(parts)
+
+
+## =========================================================================================
+## DESAFIO DIARIO (v29)
+## =========================================================================================
+
+func challenge_config() -> Dictionary:
+	if not FileAccess.file_exists(CHALLENGE_PATH):
+		return {}
+	var parsed = JSON.parse_string(FileAccess.get_file_as_string(CHALLENGE_PATH))
+	return parsed if parsed is Dictionary else {}
+
+
+func _challenge_day() -> int:
+	if gs != null and gs.get("meta") != null:
+		return int(gs.meta.call("_local_day"))
+	return int(floor(float(Time.get_unix_time_from_system()) / 86400.0))
+
+
+## El desafio de HOY: { day, group, modifier, bonus_type, tiers }. Vacio si faltan datos.
+## Es una funcion pura de la fecha: mismo dia = mismo desafio.
+func challenge_today(day: int = -1) -> Dictionary:
+	var cfg := challenge_config()
+	var groups: Array = cfg.get("groups", [])
+	var mods: Array = cfg.get("modifiers", [])
+	var types: Array = cfg.get("bonus_types", [])
+	if groups.is_empty() or mods.is_empty() or types.is_empty() or (cfg.get("tiers", []) as Array).is_empty():
+		return {}
+	if day < 0:
+		day = _challenge_day()
+	return { "day": day, "group": groups[(day * 7 + 3) % groups.size()], "modifier": mods[(day * 5 + 1) % mods.size()],
+		"bonus_type": String(types[(day * 3) % types.size()]), "tiers": cfg["tiers"] }
+
+
+func challenge_cleared(tier_id: String) -> bool:
+	return int(challenge.get("day", -1)) == _challenge_day() and (challenge.get("cleared", []) as Array).has(tier_id)
+
+
+func challenge_streak() -> int:
+	var day := _challenge_day()
+	var last := int(challenge.get("last_day", -100))
+	return int(challenge.get("streak", 0)) if last == day or last == day - 1 else 0
+
+
+## true si el equipo lleva al menos `bonus_min` personajes del tipo bonus de hoy.
+func challenge_bonus_active(ally_ids: Array) -> bool:
+	var today := challenge_today()
+	if today.is_empty():
+		return false
+	var cnt := 0
+	for id in ally_ids:
+		if String(gs.character_data(String(id)).get("type", "")) == String(today["bonus_type"]):
+			cnt += 1
+	return cnt >= int(challenge_config().get("bonus_min", 2))
+
+
+func start_challenge(tier_id: String) -> bool:
+	var today := challenge_today()
+	if today.is_empty() or challenge_cleared(tier_id):
+		return false
+	if not gs.team_problem().is_empty():
+		return false
+	var tier := {}
+	for t in today["tiers"]:
+		if String(t["id"]) == tier_id:
+			tier = t
+	if tier.is_empty():
+		return false
+	var base := _scale_of(tier.get("scale", {}))
+	var mod: Dictionary = (today["modifier"] as Dictionary).get("scale", {})
+	var entries: Array = []
+	for id in (today["group"] as Dictionary)["enemies"]:
+		entries.append({ "id": String(id), "hp": base["hp"] * float(mod.get("hp", 1.0)), "atk": base["atk"] * float(mod.get("atk", 1.0)),
+			"def": base["def"] * float(mod.get("def", 1.0)), "spd": float(mod.get("spd", 1.0)) })
+	return _begin({ "mode": MODE_CHALLENGE, "tier": tier_id, "modifier": String((today["modifier"] as Dictionary)["id"]),
+		"name": "Desafio diario - %s (%s)" % [String(tier["name"]), String((today["modifier"] as Dictionary)["name"])],
+		"background": "battle", "rounds": 0, "enemies": entries })
+
+
+func _pay_challenge(report: Dictionary, ally_ids: Array, victory: bool) -> void:
+	if not victory:
+		_lines(report).append("Desafio no superado: sin recompensas. Puedes reintentarlo.")
+		return
+	var tier_id := String(ctx.get("tier", ""))
+	if challenge_cleared(tier_id):
+		_lines(report).append("Este nivel ya estaba cobrado hoy.")
+		return
+	var today := challenge_today()
+	var reward := {}
+	for t in today["tiers"]:
+		if String(t["id"]) == tier_id:
+			reward = (t["reward"] as Dictionary).duplicate(true)
+	var bonus := challenge_bonus_active(ally_ids)
+	if bonus:
+		var mult := float(challenge_config().get("bonus_mult", 1.5))
+		for k in ["coins", "gems", "materials"]:
+			if reward.has(k):
+				reward[k] = int(roundf(float(reward[k]) * mult))
+		_lines(report).append("Bonus de tipo %s: recompensa x%.1f" % [String(today["bonus_type"]), mult])
+	_pay_reward_block(reward, report)
+	var day := _challenge_day()
+	if int(challenge.get("day", -1)) != day:
+		challenge["day"] = day
+		challenge["cleared"] = []
+	(challenge["cleared"] as Array).append(tier_id)
+	if int(challenge.get("last_day", -100)) != day:
+		challenge["streak"] = int(challenge.get("streak", 0)) + 1 if int(challenge.get("last_day", -100)) == day - 1 else 1
+		challenge["last_day"] = day
+	challenge["best_streak"] = maxi(int(challenge.get("best_streak", 0)), int(challenge["streak"]))
+	challenge["total"] = int(challenge.get("total", 0)) + 1
+	report["granted"] = true
+	report["challenge_bonus"] = bonus
 
 
 ## =========================================================================================
@@ -1071,7 +1190,7 @@ func _apply_boons(manager) -> void:
 
 func to_dict() -> Dictionary:
 	return { "raids": raids.duplicate(true), "dungeons": dungeons.duplicate(true), "rush_best": rush_best.duplicate(true),
-		"rush_run": rush_run.duplicate(true), "rogue_best": rogue_best.duplicate(true), "rogue_run": rogue_run.duplicate(true) }
+		"rush_run": rush_run.duplicate(true), "rogue_best": rogue_best.duplicate(true), "rogue_run": rogue_run.duplicate(true), "challenge": challenge.duplicate(true) }
 
 
 func from_dict(d: Dictionary) -> void:
@@ -1081,6 +1200,7 @@ func from_dict(d: Dictionary) -> void:
 	rush_run = _dict_or_empty(d.get("rush_run"))
 	rogue_best = _dict_or_empty(d.get("rogue_best"))
 	rogue_run = _dict_or_empty(d.get("rogue_run"))
+	challenge = _dict_or_empty(d.get("challenge"))
 	# Una carrera guardada con contenido que ya no existe (jefe/dificultad retirados) se descarta.
 	if not rush_run.is_empty() and (rush_difficulty(String(rush_run.get("difficulty", ""))).is_empty() or rush_next_boss_id().is_empty() and int(rush_run.get("index", 0)) < rush_boss_count()):
 		rush_run = {}

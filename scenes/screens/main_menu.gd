@@ -552,6 +552,14 @@ func _refresh_goal() -> void:
 func _refresh_badges() -> void:
 	_refresh_goal()
 	var ready := GameState.missions_ready_count() + (1 if GameState.daily.can_claim() else 0)
+	if categories.has("adventure"):
+		var pending := 0
+		var today: Dictionary = GameState.modes.challenge_today()
+		if not today.is_empty():
+			for t in today["tiers"]:
+				if not GameState.modes.challenge_cleared(String(t["id"])):
+					pending += 1
+		set_badge(categories["adventure"]["button"], 1 if pending > 0 else 0)
 	if categories.has("account"):
 		set_badge(categories["account"]["button"], ready)
 	set_badge(missions_button, GameState.missions_ready_count())

@@ -93,7 +93,7 @@ func _check_goals() -> void:
 		if ids.has(g["id"]):
 			ok = false
 		ids[g["id"]] = true
-		if not ["counter", "owned", "account_level", "stars", "daily_claims"].has(String(g["cond"].get("type", ""))):
+		if not ["counter", "owned", "account_level", "stars", "daily_claims", "challenge_total"].has(String(g["cond"].get("type", ""))):
 			ok = false
 	_check("ids unicos y condiciones validas", ok)
 	var saved: Dictionary = GameState.counters.duplicate()

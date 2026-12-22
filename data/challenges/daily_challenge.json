@@ -1,0 +1,28 @@
+{
+ "id": "daily_challenge",
+ "description": "DESAFIO DIARIO (v29). Cada dia (reloj local) toca un GRUPO de enemigos, un MODIFICADOR y un TIPO BONUS, elegidos por la fecha: todos los jugadores ven el mismo. 3 niveles; cada uno se cobra una vez al dia. Si el equipo lleva al menos 'bonus_min' personajes del tipo bonus, la recompensa sube 'bonus_mult'. Para anadir variedad basta anadir grupos o modificadores aqui (enemigos = ids de data/enemies).",
+ "bonus_types": ["STR", "AGL", "INT", "TEQ", "PHY"],
+ "bonus_min": 2,
+ "bonus_mult": 1.5,
+ "groups": [
+  { "id": "vigias", "name": "Vigias del Santuario", "enemies": ["vigia_alfa", "vigia_beta"] },
+  { "id": "guardianes", "name": "Guardianes de la Torre", "enemies": ["torre_guardian", "torre_verdugo"] },
+  { "id": "avatar", "name": "El Avatar y su sombra", "enemies": ["torre_avatar", "vigia_alfa"] },
+  { "id": "demonios", "name": "Demonios errantes", "enemies": ["sdp_akaza", "sdp_mahito"] },
+  { "id": "trio", "name": "Trio imposible", "enemies": ["sdp_todo", "vigia_beta", "torre_guardian"] },
+  { "id": "vacio", "name": "Guardian del Vacio", "enemies": ["void_warden", "vigia_alfa"] }
+ ],
+ "modifiers": [
+  { "id": "armored", "name": "BLINDADOS", "description": "Los enemigos tienen +60% de defensa.", "scale": { "def": 1.6 } },
+  { "id": "furious", "name": "FURIOSOS", "description": "Los enemigos hacen +40% de dano.", "scale": { "atk": 1.4 } },
+  { "id": "swift", "name": "VELOCES", "description": "Los enemigos son +40% mas rapidos: actuan antes.", "scale": { "spd": 1.4 } },
+  { "id": "hardy", "name": "RESISTENTES", "description": "Los enemigos tienen +50% de vida.", "scale": { "hp": 1.5 } },
+  { "id": "glass", "name": "CAÑONES DE CRISTAL", "description": "Enemigos con -30% de vida pero +50% de dano.", "scale": { "hp": 0.7, "atk": 1.5 } },
+  { "id": "fortress", "name": "FORTALEZA", "description": "+40% de vida y +30% de defensa, pero -20% de dano.", "scale": { "hp": 1.4, "def": 1.3, "atk": 0.8 } }
+ ],
+ "tiers": [
+  { "id": "normal", "name": "Normal", "scale": { "hp": 1.0, "atk": 1.0, "def": 1.0 }, "reward": { "coins": 800, "materials": 2 } },
+  { "id": "hard", "name": "Dificil", "scale": { "hp": 1.6, "atk": 1.3, "def": 1.2 }, "reward": { "coins": 1500, "materials": 4, "gems": 15 } },
+  { "id": "extreme", "name": "Extremo", "scale": { "hp": 2.5, "atk": 1.7, "def": 1.5 }, "reward": { "coins": 3000, "materials": 8, "gems": 40 } }
+ ]
+}

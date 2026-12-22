@@ -13,6 +13,13 @@ func refresh() -> void:
 	var m = GameState.modes
 	var raid := DB.get_raid(m.current_raid_id())
 	var raid_rec: Dictionary = m.raid_record(m.current_raid_id()) if not raid.is_empty() else {}
+	var today: Dictionary = m.challenge_today()
+	if not today.is_empty():
+		var pending := 0
+		for t in today["tiers"]:
+			if not m.challenge_cleared(String(t["id"])):
+				pending += 1
+		_entry("BtnChallenge", "DESAFIO DIARIO", "Hoy: %s. %d de %d niveles por superar. Racha: %d dias." % [String((today["modifier"] as Dictionary)["name"]), pending, (today["tiers"] as Array).size(), m.challenge_streak()], "mode_challenge", VI.CYAN)
 	_entry("BtnRaid", "INCURSION DE JEFE", "Esta semana: %s. Mejor dano: %d." % [String(raid.get("name", "-")), int(raid_rec.get("best_damage", 0))], "mode_raid", VI.RED)
 	_entry("BtnDungeon", "MAZMORRAS DE MATERIALES", "%d mazmorras: experiencia, monedas, evolucion, personajes y equipables." % m.dungeon_list().size(), "mode_dungeon", VI.GREEN)
 	var rogue: Dictionary = m.rogue_record()
