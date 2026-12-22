@@ -1745,6 +1745,11 @@ var account = Account.new(self)
 const DailyLogin := preload("res://core/daily_login.gd")
 var daily = DailyLogin.new(self)
 
+## v31: expediciones por tiempo real (core/expeditions.gd).
+const Expeditions := preload("res://core/expeditions.gd")
+var expeditions = Expeditions.new(self)
+var last_expedition_report: Dictionary = {}   # solo ejecucion (no se guarda)
+
 ## v26: bienvenida de jugador nuevo (data/guide/tutorial.json). Se ve y se cobra una sola vez.
 const TutorialRewards := preload("res://core/rewards.gd")
 var tutorial_seen := false
@@ -5161,6 +5166,7 @@ func build_save_payload() -> Dictionary:
 		"meta_progress": meta.to_dict(),
 		"account": account.to_dict(),
 		"daily_login": daily.to_dict(),
+		"expeditions": expeditions.to_dict(),
 		"stage_stars": stage_stars,
 		"star_milestones_claimed": star_milestones_claimed,
 		"tutorial_seen": tutorial_seen,
@@ -5362,6 +5368,7 @@ func load_game() -> bool:
 	# (el progreso se lee del roster, asi que lo que ya cumplia sale listo para cobrar).
 	account.from_dict(data.get("account", {}))
 	daily.from_dict(data.get("daily_login", {}))
+	expeditions.from_dict(data.get("expeditions", {}) if data.get("expeditions", {}) is Dictionary else {})
 	# Partidas anteriores a la v26 no traen la marca: un jugador que ya ha combatido no necesita bienvenida.
 	var played := 0
 	if data.get("counters", {}) is Dictionary:

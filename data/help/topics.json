@@ -1,55 +1,127 @@
 [
-	{
-		"id": "combate", "title": "COMO SE COMBATE", "color": "red",
-		"sections": [
-			{"title": "Turnos", "text": "Cada ronda actuan todos, de mas a menos VELOCIDAD. En tu turno eliges una accion: ATAQUE BASICO (gratis, da 1 SP), ESPECIAL (cuesta SP) o, si tu personaje la tiene, ULTIMATE, TRANSFORMAR o DOMINIO."},
-			{"title": "SP", "text": "Cada personaje tiene hasta 3 SP. El basico los genera y el especial los gasta, asi que conviene alternar."},
-			{"title": "Velocidad y AUTO", "text": "Arriba a la derecha: AUTO juega por ti, el boton de velocidad cicla x1 / x2 / x3 e INFO muestra el orden de turnos y el registro. En Ajustes puedes reducir las animaciones."},
-			{"title": "Criticos y esquivas", "text": "Los criticos hacen x1,6 de dano y se anuncian en pantalla. Las esquivas anulan el golpe. Los numeros salen sobre el objetivo."}
-		]
-	},
-	{
-		"id": "tipos", "title": "TIPOS", "color": "gold",
-		"sections": [
-			{"title": "Ciclo de ventajas", "text": "STR gana a AGL, AGL gana a INT, INT gana a TEQ, TEQ gana a PHY y PHY gana a STR. Atacar con ventaja hace +25 % de dano; con desventaja, -20 %. Se avisa con VENTAJA DE TIPO sobre el golpe."},
-			{"title": "Colores", "text": "Cada tipo tiene su color en el marco, la barra de vida y los efectos del ataque: rojo STR, verde AGL, azul INT, violeta TEQ y dorado PHY."}
-		]
-	},
-	{
-		"id": "equipo", "title": "TU EQUIPO", "color": "blue",
-		"sections": [
-			{"title": "Formacion", "text": "El equipo son 4 puestos. El lider (puesto 1) aporta su Leader Skill. Los suplentes entran en el hueco de un caido."},
-			{"title": "Links y categorias", "text": "Los personajes comparten LINKS y categorias: juntar varios del mismo link activa bonus cada vez mayores. Mira la ficha para verlos."},
-			{"title": "Objetos equipables", "text": "Cada personaje puede llevar objetos con pasivas propias. No se puede repetir el mismo objeto en un equipo."}
-		]
-	},
-	{
-		"id": "transformaciones", "title": "TRANSFORMACIONES", "color": "violet",
-		"sections": [
-			{"title": "Que son", "text": "Algunos personajes muy especiales (como Asta & Liebe en forma UR) tienen un boton circular TRANSFORMAR en su turno. Lanza un ataque especial y cambia su sprite, estadisticas, habilidades y pasivas."},
-			{"title": "Reglas", "text": "Solo UN personaje por equipo puede transformarse por combate. Dura hasta que cae y, al terminar el combate, todo vuelve a la normalidad."}
-		]
-	},
-	{
-		"id": "dominio", "title": "DOMINIOS", "color": "red",
-		"sections": [
-			{"title": "Que son", "text": "Una mecanica muy rara: el boton DOMINIO cambia el fondo del combate y refuerza o debilita a los personajes segun su categoria. Dura hasta que cae quien lo abrio."},
-			{"title": "Reglas", "text": "Solo hay un dominio activo a la vez y una expansion por equipo y combate."}
-		]
-	},
-	{
-		"id": "invocar", "title": "INVOCAR Y BANNERS", "color": "gold",
-		"sections": [
-			{"title": "Tasas", "text": "Cada tirada tiene un 15 % de dar un SSR. Los banners destacan a un personaje con una tasa propia (por ejemplo 3 % en el banner de Asta & Liebe). Las tasas de cada banner estan en su informacion."},
-			{"title": "Duplicados", "text": "Cada copia repetida mejora a ese personaje (Dupe 0-5). No sirve para otros personajes."},
-			{"title": "Evolucion", "text": "Los personajes evolucionan (SSR -> UR -> LR segun el caso) con materiales de las mazmorras, y conservan sus duplicados."}
-		]
-	},
-	{
-		"id": "modos", "title": "MODOS DE JUEGO", "color": "green",
-		"sections": [
-			{"title": "Historia, eventos y torre", "text": "Historia y eventos dan la progresion principal. La torre es una subida por pisos con 5 personajes (3 activos y 2 en reserva)."},
-			{"title": "Modos extra", "text": "Incursiones de jefes semanales, mazmorras de materiales, roguelike con mejoras temporales y objetos, Boss Rush con desgaste y campo de entrenamiento sin riesgo."}
-		]
-	}
+ {
+  "id": "combate",
+  "title": "COMO SE COMBATE",
+  "color": "red",
+  "sections": [
+   {
+    "title": "Turnos",
+    "text": "Cada ronda actuan todos, de mas a menos VELOCIDAD. En tu turno eliges una accion: ATAQUE BASICO (gratis, da 1 SP), ESPECIAL (cuesta SP) o, si tu personaje la tiene, ULTIMATE, TRANSFORMAR o DOMINIO."
+   },
+   {
+    "title": "SP",
+    "text": "Cada personaje tiene hasta 3 SP. El basico los genera y el especial los gasta, asi que conviene alternar."
+   },
+   {
+    "title": "Velocidad y AUTO",
+    "text": "Arriba a la derecha: AUTO juega por ti, el boton de velocidad cicla x1 / x2 / x3 e INFO muestra el orden de turnos y el registro. En Ajustes puedes reducir las animaciones."
+   },
+   {
+    "title": "Criticos y esquivas",
+    "text": "Los criticos hacen x1,6 de dano y se anuncian en pantalla. Las esquivas anulan el golpe. Los numeros salen sobre el objetivo."
+   }
+  ]
+ },
+ {
+  "id": "tipos",
+  "title": "TIPOS",
+  "color": "gold",
+  "sections": [
+   {
+    "title": "Ciclo de ventajas",
+    "text": "STR gana a AGL, AGL gana a INT, INT gana a TEQ, TEQ gana a PHY y PHY gana a STR. Atacar con ventaja hace +25 % de dano; con desventaja, -20 %. Se avisa con VENTAJA DE TIPO sobre el golpe."
+   },
+   {
+    "title": "Colores",
+    "text": "Cada tipo tiene su color en el marco, la barra de vida y los efectos del ataque: rojo STR, verde AGL, azul INT, violeta TEQ y dorado PHY."
+   }
+  ]
+ },
+ {
+  "id": "equipo",
+  "title": "TU EQUIPO",
+  "color": "blue",
+  "sections": [
+   {
+    "title": "Formacion",
+    "text": "El equipo son 4 puestos. El lider (puesto 1) aporta su Leader Skill. Los suplentes entran en el hueco de un caido."
+   },
+   {
+    "title": "Links y categorias",
+    "text": "Los personajes comparten LINKS y categorias: juntar varios del mismo link activa bonus cada vez mayores. Mira la ficha para verlos."
+   },
+   {
+    "title": "Objetos equipables",
+    "text": "Cada personaje puede llevar objetos con pasivas propias. No se puede repetir el mismo objeto en un equipo."
+   }
+  ]
+ },
+ {
+  "id": "transformaciones",
+  "title": "TRANSFORMACIONES",
+  "color": "violet",
+  "sections": [
+   {
+    "title": "Que son",
+    "text": "Algunos personajes muy especiales (como Asta & Liebe en forma UR) tienen un boton circular TRANSFORMAR en su turno. Lanza un ataque especial y cambia su sprite, estadisticas, habilidades y pasivas."
+   },
+   {
+    "title": "Reglas",
+    "text": "Solo UN personaje por equipo puede transformarse por combate. Dura hasta que cae y, al terminar el combate, todo vuelve a la normalidad."
+   }
+  ]
+ },
+ {
+  "id": "dominio",
+  "title": "DOMINIOS",
+  "color": "red",
+  "sections": [
+   {
+    "title": "Que son",
+    "text": "Una mecanica muy rara: el boton DOMINIO cambia el fondo del combate y refuerza o debilita a los personajes segun su categoria. Dura hasta que cae quien lo abrio."
+   },
+   {
+    "title": "Reglas",
+    "text": "Solo hay un dominio activo a la vez y una expansion por equipo y combate."
+   }
+  ]
+ },
+ {
+  "id": "invocar",
+  "title": "INVOCAR Y BANNERS",
+  "color": "gold",
+  "sections": [
+   {
+    "title": "Tasas",
+    "text": "Cada tirada tiene un 15 % de dar un SSR. Los banners destacan a un personaje con una tasa propia (por ejemplo 3 % en el banner de Asta & Liebe). Las tasas de cada banner estan en su informacion."
+   },
+   {
+    "title": "Duplicados",
+    "text": "Cada copia repetida mejora a ese personaje (Dupe 0-5). No sirve para otros personajes."
+   },
+   {
+    "title": "Evolucion",
+    "text": "Los personajes evolucionan (SSR -> UR -> LR segun el caso) con materiales de las mazmorras, y conservan sus duplicados."
+   }
+  ]
+ },
+ {
+  "id": "modos",
+  "title": "MODOS DE JUEGO",
+  "color": "green",
+  "sections": [
+   {
+    "title": "Historia, eventos y torre",
+    "text": "Historia y eventos dan la progresion principal. La torre es una subida por pisos con 5 personajes (3 activos y 2 en reserva)."
+   },
+   {
+    "title": "Modos extra",
+    "text": "Incursiones de jefes semanales, mazmorras de materiales, roguelike con mejoras temporales y objetos, Boss Rush con desgaste y campo de entrenamiento sin riesgo."
+   },
+   {
+    "title": "Expediciones y Calamidades",
+    "text": "EXPEDICIONES: envia personajes a misiones por tiempo real (hasta 3 a la vez) y cobra al volver, aunque cierres el juego; los favorecidos y el nivel medio multiplican el premio. CALAMIDADES: eventos de dificultad aumentada con stages y misiones; lo normal es perder si no vas preparado."
+   }
+  ]
+ }
 ]

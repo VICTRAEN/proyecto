@@ -183,6 +183,26 @@
     "type": "account_level",
     "min": 15
    }
+  },
+  {
+   "id": "g_expedition",
+   "text": "Completa tu primera expedicion",
+   "screen": "expeditions",
+   "cond": {
+    "type": "counter",
+    "key": "expediciones",
+    "min": 1
+   }
+  },
+  {
+   "id": "g_expedition10",
+   "text": "Completa 10 expediciones",
+   "screen": "expeditions",
+   "cond": {
+    "type": "counter",
+    "key": "expediciones",
+    "min": 10
+   }
   }
  ]
 }

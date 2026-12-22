@@ -985,3 +985,10 @@ enemies: [ { id, hp, atk, def, spd? } ], clear_reward, missions: [ { id, text, t
   `team_category{category,value}`, `rounds_at_most{value}`, `no_fallen`, `fallen_at_most{value}`, `survivors_at_least{value}`, `crits_at_least{value}`.
 - Cada mision se cobra una sola vez; `complete_reward` al superar todos los stages; `all_missions_reward` al cumplir todas.
 - Guardado: `modes.calamities[event_id] = { cleared, missions ["stage:mision"], attempts, best_rounds, completed, all_missions }`.
+
+## Expediciones (v31) - `data/expeditions/expeditions.json`
+`{ slots, favored_bonus, level_bonus_max, mult_cap, rush_minutes_per_gem, expeditions: [ { id, name, description, minutes, members_min, members_max,
+favored_types[], favored_categories[], reward{coins,gems,materials}, rare_chance, rare_per_favored, rare_reward } ] }`
+- Tiempo REAL (`meta.now()`); sobreviven a cerrar el juego. Multiplicador = 1 + 0.25 por favorito + hasta 0.5 por nivel medio (tope `mult_cap`).
+- Hallazgo raro: tirada con semilla guardada (no se puede "re-tirar" cerrando el juego). Terminar ya cuesta gemas.
+- Guardado: `expeditions { active:[{slot,id,members,start,end,seed}], completed, rushed }`. Contador `expediciones`.

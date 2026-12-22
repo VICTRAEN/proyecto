@@ -53,6 +53,7 @@ var equipment_button: Button = null
 var modes_button: Button = null
 var help_button: Button = null
 var daily_tile: Button = null
+var expeditions_tile: Button = null
 ## v28: categorias del menu (id -> {button, sheet}).
 var categories: Dictionary = {}
 
@@ -270,7 +271,8 @@ func _category_defs() -> Array:
 	return [
 		{ "id": "adventure", "text": "AVENTURA", "icon": "history", "color": VI.VIOLET,
 			"tiles": [[history_button, "history", VI.VIOLET, "HISTORIA"], [events_button, "events", VI.RED, "EVENTOS"],
-				[tower_button, "tower", VI.CYAN, "TORRE"], [modes_button, "tower", VI.RED, "MODOS DE JUEGO"]] },
+				[tower_button, "tower", VI.CYAN, "TORRE"], [modes_button, "tower", VI.RED, "MODOS DE JUEGO"],
+				[expeditions_tile, "expeditions", VI.CYAN, "EXPEDICIONES"]] },
 		{ "id": "heroes", "text": "PERSONAJES", "icon": "team", "color": VI.BLUE,
 			"tiles": [[team_button, "team", VI.BLUE, "EQUIPO"], [collection_button, "collection", VI.VIOLET, "COLECCION"],
 				[equipment_button, "inventory", VI.VIOLET, "OBJETOS EQUIPABLES"], [evolution_button, "evolution", VI.GREEN, "EVOLUCION"],
@@ -284,6 +286,10 @@ func _category_defs() -> Array:
 
 
 func _build_categories() -> void:
+	expeditions_tile = Button.new()
+	expeditions_tile.name = "ExpeditionsTile"
+	expeditions_tile.text = "EXPEDICIONES"
+	expeditions_tile.pressed.connect(_goto.bind("expeditions"))
 	daily_tile = Button.new()
 	daily_tile.name = "DailyTile"
 	daily_tile.text = "RECOMPENSA DIARIA"
@@ -559,7 +565,7 @@ func _refresh_badges() -> void:
 			for t in today["tiers"]:
 				if not GameState.modes.challenge_cleared(String(t["id"])):
 					pending += 1
-		set_badge(categories["adventure"]["button"], 1 if pending > 0 else 0)
+		set_badge(categories["adventure"]["button"], (1 if pending > 0 else 0) + GameState.expeditions.ready_count())
 	if categories.has("account"):
 		set_badge(categories["account"]["button"], ready)
 	set_badge(missions_button, GameState.missions_ready_count())

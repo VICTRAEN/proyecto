@@ -1,0 +1,26 @@
+{
+ "id": "expeditions",
+ "description": "EXPEDICIONES (v31): envia personajes a misiones por tiempo REAL (siguen corriendo con el juego cerrado). Hay 'slots' simultaneos. Cada expedicion tiene duracion en minutos, entre members_min y members_max personajes, una recompensa base y personajes FAVORECIDOS (por tipo o categoria): cada favorito suma 'favored_bonus' a la recompensa y el nivel medio suma hasta 'level_bonus_max' (nivel 100). La multiplicacion nunca pasa de 'mult_cap'. Con probabilidad 'rare_chance' (+'rare_per_favored' por favorito) aparece un HALLAZGO RARO extra (rare_reward). Terminar al instante cuesta gemas (1 por cada 'rush_minutes_per_gem' minutos que falten, minimo 1). Para anadir expediciones basta anadir una entrada.",
+ "slots": 3,
+ "favored_bonus": 0.25,
+ "level_bonus_max": 0.5,
+ "mult_cap": 3.0,
+ "rush_minutes_per_gem": 10,
+ "expeditions": [
+  { "id": "patrulla", "name": "Patrulla del barrio", "description": "Un paseo tranquilo vigilando las calles. Rapido y seguro.", "minutes": 15, "members_min": 1, "members_max": 2,
+    "favored_types": ["AGL"], "favored_categories": ["school"],
+    "reward": { "coins": 1200, "materials": 1 }, "rare_chance": 0.10, "rare_per_favored": 0.05, "rare_reward": { "gems": 5 } },
+  { "id": "ruinas", "name": "Exploracion de ruinas malditas", "description": "Registrar ruinas llenas de espiritus. Buen botin de materiales.", "minutes": 60, "members_min": 2, "members_max": 3,
+    "favored_types": ["INT", "TEQ"], "favored_categories": ["supernatural", "tacticos"],
+    "reward": { "coins": 4000, "materials": 4 }, "rare_chance": 0.12, "rare_per_favored": 0.05, "rare_reward": { "gems": 12 } },
+  { "id": "torneo", "name": "Torneo clandestino", "description": "Pelear en un torneo ilegal por la bolsa. Premia a los luchadores.", "minutes": 120, "members_min": 2, "members_max": 3,
+    "favored_types": ["STR", "PHY"], "favored_categories": ["shonen", "spokon"],
+    "reward": { "coins": 9000, "materials": 6 }, "rare_chance": 0.15, "rare_per_favored": 0.05, "rare_reward": { "gems": 18 } },
+  { "id": "caza", "name": "Caza de un jefe errante", "description": "Rastrear y abatir a un jefe que vaga por el mapa.", "minutes": 240, "members_min": 3, "members_max": 4,
+    "favored_types": ["STR", "AGL", "TEQ"], "favored_categories": ["protagonists", "heroes"],
+    "reward": { "coins": 20000, "materials": 12, "gems": 10 }, "rare_chance": 0.18, "rare_per_favored": 0.04, "rare_reward": { "gems": 30 } },
+  { "id": "mision_noche", "name": "Mision nocturna al Vacio", "description": "Una incursion larga: ideal para dejarla toda la noche.", "minutes": 480, "members_min": 3, "members_max": 4,
+    "favored_types": ["INT", "PHY"], "favored_categories": ["villains", "outlaws", "despertados"],
+    "reward": { "coins": 45000, "materials": 25, "gems": 25 }, "rare_chance": 0.20, "rare_per_favored": 0.04, "rare_reward": { "gems": 60 } }
+ ]
+}

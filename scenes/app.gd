@@ -66,6 +66,7 @@ const SCREENS := {
 	"mode_dungeon": preload("res://scenes/screens/mode_dungeon.tscn"),
 	"mode_challenge": preload("res://scenes/screens/mode_challenge.tscn"),
 	"mode_calamity": preload("res://scenes/screens/mode_calamity.tscn"),
+	"expeditions": preload("res://scenes/screens/expeditions.tscn"),
 	"mode_rush": preload("res://scenes/screens/mode_rush.tscn"),
 	"mode_rogue": preload("res://scenes/screens/mode_rogue.tscn"),
 	"mode_training": preload("res://scenes/screens/mode_training.tscn"),
@@ -142,6 +143,13 @@ func _ready() -> void:
 	elif dbg_args.has("--dbgshot"):
 		# SOLO desarrollo: captura de pantalla (--dbgshot [pantalla] [categoria]) en user://shot.png
 		call_deferred("_dbg_shot", dbg_args)
+	elif dbg_args.has("--dbg40"):
+		var hito_z: GDScript = load("res://scenes/debug/hito_z_checks.gd")
+		var hito_z_node := Node.new()
+		hito_z_node.set_script(hito_z)
+		hito_z_node.name = "HitoZChecks"
+		add_child(hito_z_node)
+		hito_z_node.call_deferred("run", self)
 	elif dbg_args.has("--dbg39"):
 		var hito_y: GDScript = load("res://scenes/debug/hito_y_checks.gd")
 		var hito_y_node := Node.new()
