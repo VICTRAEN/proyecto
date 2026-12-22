@@ -60,6 +60,12 @@ func _build_ui() -> void:
 	VI.style_subtitle(subtitle)
 	main.add_child(subtitle)
 
+	# v28: pestañas (una seccion visible a la vez) para que la pantalla no sea una lista larga.
+	_tab_bar = HBoxContainer.new()
+	_tab_bar.name = "Tabs"
+	_tab_bar.add_theme_constant_override("separation", 8)
+	main.add_child(_tab_bar)
+
 	var scroll := ScrollContainer.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -88,6 +94,22 @@ func _build_ui() -> void:
 	_add_choice(access, "Animaciones reducidas", "reduce_motion", [[true, "SI"], [false, "NO"]])
 	_add_choice(access, "Vibracion (movil)", "vibration", [[true, "SI"], [false, "NO"]])
 
+	var account := _section(list, "CUENTA")
+	var info := Label.new()
+	info.name = "AccountInfo"
+	info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	info.text = "Version %s   |   Estrellas: %d   |   Recompensa diaria cobrada %d veces" % [str(ProjectSettings.get_setting("application/config/version", "1")), GameState.total_stars(), GameState.daily.total_claims]
+	account.add_child(info)
+	var replay := Button.new()
+	replay.name = "ReplayTutorialButton"
+	replay.text = "VER LA BIENVENIDA OTRA VEZ"
+	replay.custom_minimum_size = Vector2(0, VI.TOUCH)
+	VI.tint_button(replay, VI.CYAN)
+	replay.pressed.connect(_on_replay_tutorial)
+	account.add_child(replay)
+
+	_build_tabs()
+
 	# DEV TOOLS (temporal): panel solo en compilaciones de depuracion. Ver res://dev/README.md
 	if ResourceLoader.exists("res://dev/dev_tools.gd") and load("res://dev/dev_tools.gd").enabled():
 		list.add_child(load("res://dev/dev_tools_panel.gd").new())
@@ -110,6 +132,41 @@ func _build_ui() -> void:
 
 
 ## Una seccion: titulo pequeno y un panel con sus filas. Devuelve el contenedor de filas.
+var _tab_bar: HBoxContainer = null
+var _pages: Dictionary = {}   # nombre de seccion -> [titulo, panel]
+var current_tab := ""
+
+
+func _build_tabs() -> void:
+	for tab_name in _pages.keys():
+		var b := Button.new()
+		b.name = "Tab_%s" % String(tab_name)
+		b.text = String(tab_name)
+		b.toggle_mode = true
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.custom_minimum_size = Vector2(0, 64)
+		b.add_theme_font_size_override("font_size", VI.FONT_TINY)
+		b.pressed.connect(select_tab.bind(String(tab_name)))
+		_tab_bar.add_child(b)
+	select_tab(String(_pages.keys()[0]))
+
+
+func select_tab(tab_name: String) -> void:
+	if not _pages.has(tab_name):
+		return
+	current_tab = tab_name
+	for k in _pages:
+		for node in _pages[k]:
+			(node as Control).visible = (k == tab_name) and node is PanelContainer
+	for b in _tab_bar.get_children():
+		(b as Button).button_pressed = (String(b.name) == "Tab_%s" % tab_name)
+
+
+func _on_replay_tutorial() -> void:
+	GameState.tutorial_replay = true
+	_back()
+
+
 func _section(parent: Control, title_text: String) -> VBoxContainer:
 	var title := Label.new()
 	title.text = title_text
@@ -121,6 +178,7 @@ func _section(parent: Control, title_text: String) -> VBoxContainer:
 	var rows := VBoxContainer.new()
 	rows.add_theme_constant_override("separation", 14)
 	panel.add_child(rows)
+	_pages[title_text] = [title, panel]
 	return rows
 
 

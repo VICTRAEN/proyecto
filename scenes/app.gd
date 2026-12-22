@@ -1,4 +1,5 @@
 extends Node
+const VisualIdentity := preload("res://ui/visual_identity.gd")
 
 const NAV := preload("res://scenes/nav.gd")
 const BattleScene := preload("res://scenes/battle/battle.tscn")
@@ -136,6 +137,16 @@ func _ready() -> void:
 	elif dbg_args.has("--diag"):
 		# v15: diagnostico de datos y guardado (solo desarrollo; dev/diagnostics.gd).
 		_run_diagnostics()
+	elif dbg_args.has("--dbgshot"):
+		# SOLO desarrollo: captura de pantalla (--dbgshot [pantalla] [categoria]) en user://shot.png
+		call_deferred("_dbg_shot", dbg_args)
+	elif dbg_args.has("--dbg37"):
+		var hito_w: GDScript = load("res://scenes/debug/hito_w_checks.gd")
+		var hito_w_node := Node.new()
+		hito_w_node.set_script(hito_w)
+		hito_w_node.name = "HitoWChecks"
+		add_child(hito_w_node)
+		hito_w_node.call_deferred("run", self)
 	elif dbg_args.has("--dbg36"):
 		var hito_v: GDScript = load("res://scenes/debug/hito_v_checks.gd")
 		var hito_v_node := Node.new()
@@ -697,6 +708,68 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if nav.pop():
 		get_viewport().set_input_as_handled()
+		return
+	# v28: en el menu principal "atras" pide confirmacion en vez de cerrar el juego de golpe.
+	if _current == "main_menu":
+		show_exit_dialog()
+		get_viewport().set_input_as_handled()
+
+
+## Android: el boton atras del sistema se comporta como ESC (no cierra la app directamente).
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
+		var ev := InputEventAction.new()
+		ev.action = "ui_cancel"
+		ev.pressed = true
+		Input.parse_input_event(ev)
+
+
+## Ventana "¿Salir del juego?" (SEGUIR JUGANDO / SALIR). Devuelve el nodo para poder probarlo.
+func show_exit_dialog() -> Control:
+	var existing := get_node_or_null("ExitDialog")
+	if existing != null:
+		return existing as Control
+	var overlay := ColorRect.new()
+	overlay.name = "ExitDialog"
+	overlay.color = Color(0, 0, 0, 0.8)
+	overlay.z_index = 200
+	overlay.mouse_filter = Control.MOUSE_FILTER_STOP
+	add_child(overlay)
+	overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var center := CenterContainer.new()
+	overlay.add_child(center)
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var panel := PanelContainer.new()
+	panel.add_theme_stylebox_override("panel", VisualIdentity.chip(VisualIdentity.GOLD, 0.97))
+	center.add_child(panel)
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 18)
+	box.custom_minimum_size = Vector2(700, 0)
+	panel.add_child(box)
+	var label := Label.new()
+	label.text = "¿Salir del juego?"
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.add_theme_font_size_override("font_size", VisualIdentity.FONT_SECTION)
+	box.add_child(label)
+	var stay := Button.new()
+	stay.name = "StayButton"
+	stay.text = "SEGUIR JUGANDO"
+	stay.custom_minimum_size = Vector2(0, 84)
+	VisualIdentity.tint_button(stay, VisualIdentity.GOLD)
+	stay.pressed.connect(func():
+		remove_child(overlay)
+		overlay.queue_free())
+	box.add_child(stay)
+	var quit := Button.new()
+	quit.name = "QuitButton"
+	quit.text = "SALIR"
+	quit.custom_minimum_size = Vector2(0, 64)
+	VisualIdentity.tint_button(quit, VisualIdentity.RED)
+	quit.pressed.connect(func():
+		GameState.save_game()
+		get_tree().quit())
+	box.add_child(quit)
+	return overlay
 
 
 ## --- Verificacion V0.7.1: EQUIPO y SALIR con clics REALES --------------------
@@ -2815,3 +2888,25 @@ func _start_hito_d() -> void:
 	_hito_d.name = "HitoDChecks"
 	add_child(_hito_d)
 	_hito_d.call("run", self)
+
+
+func _dbg_shot(args: Array) -> void:
+	var idx := args.find("--dbgshot")
+	var target := String(args[idx + 1]) if args.size() > idx + 1 and not String(args[idx + 1]).begins_with("--") else "main_menu"
+	var cat := String(args[idx + 2]) if args.size() > idx + 2 and not String(args[idx + 2]).begins_with("--") else ""
+	await get_tree().create_timer(1.0).timeout
+	GameState.tutorial_seen = true
+	if target != "main_menu":
+		open_screen(target)
+	await get_tree().create_timer(1.2).timeout
+	if _screens.has("main_menu"):
+		for n in ["TutorialOverlay", "DailyOverlay"]:
+			var o := (_screens["main_menu"] as Control).get_node_or_null(n)
+			if o != null:
+				o.queue_free()
+	if cat != "" and _screens.has("main_menu"):
+		(_screens["main_menu"] as Control).call("open_category", cat)
+		await get_tree().create_timer(0.5).timeout
+	var img := get_viewport().get_texture().get_image()
+	img.save_png(OS.get_environment("SHOT_PATH") if OS.get_environment("SHOT_PATH") != "" else "user://shot.png")
+	get_tree().quit()

@@ -49,6 +49,12 @@ var _gems_chip: Control = null
 var tower_button: Button = null
 ## v15: acceso al PERFIL (nivel de cuenta) y fondo/ilustracion equipados.
 var profile_button: Button = null
+var equipment_button: Button = null
+var modes_button: Button = null
+var help_button: Button = null
+var daily_tile: Button = null
+## v28: categorias del menu (id -> {button, sheet}).
+var categories: Dictionary = {}
 
 
 func _ready() -> void:
@@ -173,32 +179,29 @@ func _rebuild_layout() -> void:
 	VI.tint_button(goal_button, VI.GREEN)
 	goal_button.pressed.connect(_on_goal_pressed)
 	main.add_child(goal_button)
-	var equipment_button := Button.new()
+	equipment_button = Button.new()
 	equipment_button.name = "EquipmentButton"
 	equipment_button.text = "OBJETOS EQUIPABLES"
 	equipment_button.custom_minimum_size = Vector2(0, 72)
 	equipment_button.add_theme_font_size_override("font_size", VI.FONT_BODY)
 	VI.tint_button(equipment_button, VI.VIOLET)
 	equipment_button.pressed.connect(_goto.bind("equipment"))
-	main.add_child(equipment_button)
 
-	var modes_button := Button.new()
+	modes_button = Button.new()
 	modes_button.name = "ModesButton"
 	modes_button.text = "MODOS DE JUEGO"
 	modes_button.custom_minimum_size = Vector2(0, 72)
 	modes_button.add_theme_font_size_override("font_size", VI.FONT_BODY)
 	VI.tint_button(modes_button, VI.RED)
 	modes_button.pressed.connect(_goto.bind("modes"))
-	main.add_child(modes_button)
 
-	var help_button := Button.new()
+	help_button = Button.new()
 	help_button.name = "HelpButton"
 	help_button.text = "COMO SE JUEGA"
 	help_button.custom_minimum_size = Vector2(0, 56)
 	help_button.add_theme_font_size_override("font_size", VI.FONT_SMALL)
 	VI.tint_button(help_button, VI.CYAN)
 	help_button.pressed.connect(_goto.bind("help"))
-	main.add_child(help_button)
 
 	# --- Escaparate del lider ---
 	_hero = Control.new()
@@ -252,24 +255,143 @@ func _rebuild_layout() -> void:
 		play_button.add_theme_constant_override("h_separation", 22)
 	main.add_child(play_button)
 
-	# --- Rejilla de mosaicos ---
+	# --- v28: categorias (los destinos viven en submenus) ---
+	_build_categories()
+	VI.style_note(footer_label)
+	footer_label.add_theme_font_size_override("font_size", VI.FONT_SMALL)
+	main.add_child(footer_label)
+
+
+## --- v28: MENU POR CATEGORIAS -------------------------------------------------------
+## Cuatro categorias con sus destinos dentro de un submenu emergente (hoja). Los botones de
+## destino son los de siempre (mismos nombres), solo cambian de sitio.
+
+func _category_defs() -> Array:
+	return [
+		{ "id": "adventure", "text": "AVENTURA", "icon": "history", "color": VI.VIOLET,
+			"tiles": [[history_button, "history", VI.VIOLET, "HISTORIA"], [events_button, "events", VI.RED, "EVENTOS"],
+				[tower_button, "tower", VI.CYAN, "TORRE"], [modes_button, "tower", VI.RED, "MODOS DE JUEGO"]] },
+		{ "id": "heroes", "text": "PERSONAJES", "icon": "team", "color": VI.BLUE,
+			"tiles": [[team_button, "team", VI.BLUE, "EQUIPO"], [collection_button, "collection", VI.VIOLET, "COLECCION"],
+				[equipment_button, "inventory", VI.VIOLET, "OBJETOS EQUIPABLES"], [evolution_button, "evolution", VI.GREEN, "EVOLUCION"],
+				[mutations_button, "mutations", Color(0.25, 0.85, 0.70), "MUTACIONES"], [inventory_button, "inventory", VI.INK_SOFT, "INVENTARIO"]] },
+		{ "id": "summon", "text": "INVOCAR", "icon": "summon", "color": VI.MAGENTA,
+			"tiles": [[summon_button, "summon", VI.MAGENTA, "INVOCAR"], [shop_button, "shop", VI.GOLD, "TIENDA"]] },
+		{ "id": "account", "text": "CUENTA", "icon": "missions", "color": VI.GOLD,
+			"tiles": [[missions_button, "missions", VI.BLUE, "MISIONES"], [daily_tile, "shop", VI.GOLD, "RECOMPENSA DIARIA"],
+				[settings_button, "settings", VI.INK_SOFT, "AJUSTES"], [help_button, "collection", VI.CYAN, "COMO SE JUEGA"]] },
+	]
+
+
+func _build_categories() -> void:
+	daily_tile = Button.new()
+	daily_tile.name = "DailyTile"
+	daily_tile.text = "RECOMPENSA DIARIA"
+	daily_tile.pressed.connect(show_daily_popup)
+	var row := HBoxContainer.new()
+	row.name = "Categories"
+	row.add_theme_constant_override("separation", 12)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	main.add_child(row)
+	categories = {}
+	for def in _category_defs():
+		var cat_id := String(def["id"])
+		var button := Button.new()
+		button.name = "Cat_%s" % cat_id
+		button.text = String(def["text"])
+		button.custom_minimum_size = Vector2(0, 150)
+		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		button.add_theme_font_size_override("font_size", 22)
+		VI.icon_button(button, String(def["icon"]), def["color"], 80)
+		button.pressed.connect(open_category.bind(cat_id))
+		row.add_child(button)
+		var sheet := _build_sheet(def)
+		categories[cat_id] = { "button": button, "sheet": sheet }
+
+
+func _build_sheet(def: Dictionary) -> Control:
+	var overlay := ColorRect.new()
+	overlay.name = "Sheet_%s" % String(def["id"])
+	overlay.color = Color(0, 0, 0, 0.74)
+	overlay.visible = false
+	overlay.z_index = 40
+	overlay.mouse_filter = Control.MOUSE_FILTER_STOP
+	add_child(overlay)
+	overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var center := CenterContainer.new()
+	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	overlay.add_child(center)
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var panel := PanelContainer.new()
+	panel.add_theme_stylebox_override("panel", VI.chip(def["color"], 0.97))
+	center.add_child(panel)
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 14)
+	box.custom_minimum_size = Vector2(880, 0)
+	panel.add_child(box)
+	var title := Label.new()
+	title.text = String(def["text"])
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.add_theme_font_size_override("font_size", VI.FONT_SECTION)
+	title.add_theme_color_override("font_color", def["color"])
+	box.add_child(title)
 	var grid := GridContainer.new()
-	grid.name = "Tiles"
-	grid.columns = 4
-	grid.add_theme_constant_override("h_separation", 12)
-	grid.add_theme_constant_override("v_separation", 12)
-	grid.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	main.add_child(grid)
-	for tile in _tiles():
+	grid.columns = 2
+	grid.add_theme_constant_override("h_separation", 14)
+	grid.add_theme_constant_override("v_separation", 14)
+	box.add_child(grid)
+	for tile in def["tiles"]:
 		var button: Button = tile[0]
+		if button.get_parent() != null:
+			button.get_parent().remove_child(button)
+		button.text = String(tile[3])
 		button.custom_minimum_size = Vector2(0, 150)
 		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		button.add_theme_font_size_override("font_size", 25)
 		VI.icon_button(button, String(tile[1]), tile[2], 84)
 		grid.add_child(button)
-	VI.style_note(footer_label)
-	footer_label.add_theme_font_size_override("font_size", VI.FONT_SMALL)
-	main.add_child(footer_label)
+		# tocar un destino cierra la hoja (al volver, el menu esta limpio)
+		button.pressed.connect(close_categories)
+	var close := Button.new()
+	close.name = "Close_%s" % String(def["id"])
+	close.text = "CERRAR"
+	close.custom_minimum_size = Vector2(0, 64)
+	close.add_theme_font_size_override("font_size", VI.FONT_SMALL)
+	VI.tint_button(close, VI.INK_DIM)
+	close.pressed.connect(close_categories)
+	box.add_child(close)
+	return overlay
+
+
+func open_category(cat_id: String) -> void:
+	close_categories()
+	if categories.has(cat_id):
+		(categories[cat_id]["sheet"] as Control).visible = true
+		_refresh_badges()
+
+
+func close_categories() -> void:
+	for cat_id in categories:
+		(categories[cat_id]["sheet"] as Control).visible = false
+
+
+func open_category_id() -> String:
+	for cat_id in categories:
+		if (categories[cat_id]["sheet"] as Control).visible:
+			return String(cat_id)
+	return ""
+
+
+## Consejo del dia, de data/guide/tips.json (cambia cada dia y cada vez que se abre el menu).
+func _tip_text() -> String:
+	var path := "res://data/guide/tips.json"
+	if not FileAccess.file_exists(path):
+		return ""
+	var parsed = JSON.parse_string(FileAccess.get_file_as_string(path))
+	if parsed is Dictionary and (parsed as Dictionary).get("tips", null) is Array and not ((parsed as Dictionary)["tips"] as Array).is_empty():
+		var tips: Array = (parsed as Dictionary)["tips"]
+		return "CONSEJO: " + String(tips[randi() % tips.size()])
+	return ""
 
 
 ## Entrada suave: el menu aparece en vez de dar un salto seco al abrir el juego.
@@ -361,7 +483,7 @@ func refresh() -> void:
 		GameState.total_count(),
 	]
 	var done := GameState.completed_stages.size()
-	footer_label.text = "Batallas superadas: %d de %d   |   Estrellas: %d" % [done, DB.all_stages().size(), GameState.total_stars()]
+	footer_label.text = "Batallas superadas: %d de %d   |   Estrellas: %d   |   v%s\n%s" % [done, DB.all_stages().size(), GameState.total_stars(), str(ProjectSettings.get_setting("application/config/version", "1")), _tip_text()]
 	_refresh_badges()
 	_maybe_show_daily()
 
@@ -429,12 +551,21 @@ func _refresh_goal() -> void:
 
 func _refresh_badges() -> void:
 	_refresh_goal()
+	var ready := GameState.missions_ready_count() + (1 if GameState.daily.can_claim() else 0)
+	if categories.has("account"):
+		set_badge(categories["account"]["button"], ready)
 	set_badge(missions_button, GameState.missions_ready_count())
 	set_badge(profile_button, GameState.account.pending_levels().size() + GameState.collections.unclaimed_count())
 
 
 func _maybe_show_daily() -> void:
+	if GameState.tutorial_replay:
+		GameState.tutorial_replay = false
+		_tutorial_is_replay = true
+		show_tutorial()
+		return
 	if not GameState.tutorial_seen:
+		_tutorial_is_replay = false
 		show_tutorial()
 		return
 	if _daily_shown or not GameState.daily.can_claim():
@@ -556,6 +687,7 @@ func _play() -> void:
 ## --- v26: bienvenida para jugadores nuevos --------------------------------------------
 
 var _tutorial_page := 0
+var _tutorial_is_replay := false
 
 
 func tutorial_pages() -> Array:
@@ -622,7 +754,7 @@ func _fill_tutorial(title: Label, body: Label, next: Button) -> void:
 	var page: Dictionary = pages[_tutorial_page]
 	title.text = "%s  (%d/%d)" % [String(page.get("title", "")), _tutorial_page + 1, pages.size()]
 	body.text = String(page.get("text", ""))
-	next.text = "EMPEZAR (+REGALO)" if _tutorial_page >= pages.size() - 1 else "SIGUIENTE"
+	next.text = ("EMPEZAR" if _tutorial_is_replay else "EMPEZAR (+REGALO)") if _tutorial_page >= pages.size() - 1 else "SIGUIENTE"
 
 
 func _on_tutorial_next(overlay: Control, title: Label, body: Label, next: Button) -> void:
@@ -630,7 +762,7 @@ func _on_tutorial_next(overlay: Control, title: Label, body: Label, next: Button
 	if _tutorial_page < tutorial_pages().size():
 		_fill_tutorial(title, body, next)
 		return
-	var paid := GameState.complete_tutorial()
+	var paid := {} if _tutorial_is_replay else GameState.complete_tutorial()
 	if not paid.is_empty():
 		GameAudio.play("victory")
 	_coins_chip.call("set_value", GameState.coins)

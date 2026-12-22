@@ -374,8 +374,27 @@ func _check_main_menu() -> void:
 			menu.remove_child(stale_overlay)
 			stale_overlay.free()
 	var buttons: Array = menu.find_children("*", "Button", true, false)
-	_check("el menu tiene los 18 botones (JUGAR, HISTORIA, los grupos, TORRE, TIENDA, PERFIL, OBJETOS EQUIPABLES, MODOS DE JUEGO y, desde la v22 COMO SE JUEGA y desde la v23 el OBJETIVO)", buttons.size() == 18)
+	var destinations: Array = []
+	var cats: Array = []
 	for raw_button in buttons:
+		var nm := String((raw_button as Button).name)
+		if nm.begins_with("Cat_"):
+			cats.append(raw_button)
+		elif nm.begins_with("Close_") or nm == "DailyTile":
+			continue
+		else:
+			destinations.append(raw_button)
+	# v28: el menu agrupa los destinos en 4 categorias (AVENTURA, PERSONAJES, INVOCAR, CUENTA).
+	_check("el menu tiene 4 categorias", cats.size() == 4)
+	_check("los 18 destinos siguen existiendo (JUGAR, OBJETIVO, PERFIL y 15 en submenus)", destinations.size() == 18)
+	for raw_cat in cats:
+		var cat: Button = raw_cat
+		cat.pressed.emit()
+		await _frames()
+		var opened := String(menu.call("open_category_id"))
+		_check("la categoria %s abre su submenu" % cat.text, opened == String(cat.name).trim_prefix("Cat_"))
+		menu.call("close_categories")
+	for raw_button in destinations:
 		var button: Button = raw_button
 		button.pressed.emit()
 		await _frames()

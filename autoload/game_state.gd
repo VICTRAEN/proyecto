@@ -1748,6 +1748,8 @@ var daily = DailyLogin.new(self)
 ## v26: bienvenida de jugador nuevo (data/guide/tutorial.json). Se ve y se cobra una sola vez.
 const TutorialRewards := preload("res://core/rewards.gd")
 var tutorial_seen := false
+## v28: Ajustes pide repetir la bienvenida (sin regalo): el menu la muestra al volver.
+var tutorial_replay := false
 
 
 ## Marca la bienvenida como vista y paga su regalo UNA vez. Devuelve el premio pagado ({} si ya estaba vista).

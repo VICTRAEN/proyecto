@@ -495,7 +495,7 @@ func _check_roguelike() -> void:
 	var seed_a: int = int(m.rogue_run["seed"])
 	# Combate 1
 	_check("combate 1: se lanza con el equipo elegido", m.rogue_fight() and GameState.battle_party_ids() == ids)
-	var depth1_hp := float(GameState.enemy_data()[0]["stats"]["max_hp"])
+	var depth1_hp := _scaled_ratio(GameState.enemy_data()[0])
 	var r1: Dictionary = await _play()
 	_check("combate real 1 termina", bool(r1["finished"]))
 	if not bool(r1["victory"]):
@@ -550,7 +550,7 @@ func _check_roguelike() -> void:
 		if not (u.attack() > float(base_atk[u.id]) * 1.05):
 			all_up = false
 	_check("DENTRO de la partida: la mejora Filo sube el ataque (+10%)", all_up)
-	var depth2_hp := float(GameState.enemy_data()[0]["stats"]["max_hp"])
+	var depth2_hp := _scaled_ratio(GameState.enemy_data()[0])
 	boosted.queue_free()
 	var r2: Dictionary = await _play()
 	_check("combate real 2 con mejoras termina", bool(r2["finished"]))
@@ -978,3 +978,10 @@ func _check_story_worlds() -> void:
 	var rb: Dictionary = await _play()
 	_check("combate real contra el jefe final de Las Quintillizas: termina", bool(rb["finished"]))
 	GameState.reset_battle_context()
+
+
+## Vida del enemigo en la partida / su vida base: asi el chequeo no depende de QUE enemigo toque.
+func _scaled_ratio(enemy: Dictionary) -> float:
+	var base_data: Dictionary = DB.enemies.get(String(enemy.get("id", "")), enemy)
+	var base := float((base_data.get("stats", enemy["stats"]) as Dictionary)["max_hp"])
+	return float(enemy["stats"]["max_hp"]) / maxf(1.0, base)
