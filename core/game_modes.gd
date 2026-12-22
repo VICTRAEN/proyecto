@@ -28,6 +28,9 @@ const MODE_RUSH := "rush"
 const MODE_ROGUE := "rogue"
 const MODE_TRAINING := "training"
 const MODE_CHALLENGE := "challenge"
+const MODE_CALAMITY := "calamity"
+const CALAMITY_PATH := "res://data/hard_events/calamidades.json"
+const MISSION_TYPES := ["team_type_min", "team_distinct_types", "team_single_type", "team_category", "rounds_at_most", "no_fallen", "fallen_at_most", "survivors_at_least", "crits_at_least"]
 const CHALLENGE_PATH := "res://data/challenges/daily_challenge.json"
 
 var gs = null
@@ -41,6 +44,7 @@ var rush_run: Dictionary = {}
 var rogue_best: Dictionary = {}  # { depth, runs, milestones: [n...] }
 var rogue_run: Dictionary = {}
 var challenge: Dictionary = {}    # v29: { day, cleared: [tier ids], streak, best_streak, total }
+var calamities: Dictionary = {}   # v30: event_id -> { cleared: [stage ids], missions: ["stage:mision"], attempts: {stage: n}, best_rounds: {stage: n}, completed, all_missions }
 
 ## --- Estado de ejecucion (NO se guarda) ------------------------------------------------------
 var ctx: Dictionary = {}          # { mode, ... } de la batalla preparada
@@ -192,6 +196,8 @@ func pay(ally_ids: Array, victory: bool) -> Dictionary:
 			_pay_rogue(report, summary, victory)
 		MODE_CHALLENGE:
 			_pay_challenge(report, ally_ids, victory)
+		MODE_CALAMITY:
+			_pay_calamity(report, summary, ally_ids, victory)
 	battle_summary = {}
 	last_report = report.duplicate(true)
 	return report
@@ -596,6 +602,198 @@ func _pay_challenge(report: Dictionary, ally_ids: Array, victory: bool) -> void:
 	challenge["total"] = int(challenge.get("total", 0)) + 1
 	report["granted"] = true
 	report["challenge_bonus"] = bonus
+
+
+## =========================================================================================
+## CALAMIDADES (v30): eventos de dificultad aumentada con stages y misiones por stage
+## =========================================================================================
+
+func calamity_events() -> Array:
+	if not FileAccess.file_exists(CALAMITY_PATH):
+		return []
+	var parsed = JSON.parse_string(FileAccess.get_file_as_string(CALAMITY_PATH))
+	if parsed is Dictionary and (parsed.get("events", []) is Array):
+		return parsed["events"]
+	return []
+
+
+func calamity_event(event_id: String) -> Dictionary:
+	for e in calamity_events():
+		if String((e as Dictionary).get("id", "")) == event_id:
+			return e
+	return {}
+
+
+func calamity_stage(event_id: String, stage_id: String) -> Dictionary:
+	for st in calamity_event(event_id).get("stages", []):
+		if String((st as Dictionary).get("id", "")) == stage_id:
+			return st
+	return {}
+
+
+func calamity_record(event_id: String) -> Dictionary:
+	var rec: Dictionary = calamities.get(event_id, {}) if calamities.get(event_id) is Dictionary else {}
+	for k in ["cleared", "missions"]:
+		if not (rec.get(k) is Array):
+			rec[k] = []
+	for k in ["attempts", "best_rounds"]:
+		if not (rec.get(k) is Dictionary):
+			rec[k] = {}
+	calamities[event_id] = rec
+	return rec
+
+
+func calamity_stage_cleared(event_id: String, stage_id: String) -> bool:
+	return (calamity_record(event_id)["cleared"] as Array).has(stage_id)
+
+
+## Un stage se abre al superar el anterior (el primero esta siempre abierto).
+func calamity_stage_unlocked(event_id: String, stage_id: String) -> bool:
+	var stages: Array = calamity_event(event_id).get("stages", [])
+	for i in stages.size():
+		if String((stages[i] as Dictionary)["id"]) == stage_id:
+			return i == 0 or calamity_stage_cleared(event_id, String((stages[i - 1] as Dictionary)["id"]))
+	return false
+
+
+func calamity_mission_claimed(event_id: String, stage_id: String, mission_id: String) -> bool:
+	return (calamity_record(event_id)["missions"] as Array).has("%s:%s" % [stage_id, mission_id])
+
+
+## (reclamadas, total) de misiones de un stage, o de todo el evento si stage_id va vacio.
+func calamity_mission_progress(event_id: String, stage_id: String = "") -> Array:
+	var done := 0
+	var total := 0
+	for st in calamity_event(event_id).get("stages", []):
+		if not stage_id.is_empty() and String(st["id"]) != stage_id:
+			continue
+		for m in st.get("missions", []):
+			total += 1
+			if calamity_mission_claimed(event_id, String(st["id"]), String(m["id"])):
+				done += 1
+	return [done, total]
+
+
+func calamity_total_missions_done() -> int:
+	var n := 0
+	for e in calamity_events():
+		n += int(calamity_mission_progress(String(e["id"]))[0])
+	return n
+
+
+func calamity_stages_cleared_total() -> int:
+	var n := 0
+	for e in calamity_events():
+		n += (calamity_record(String(e["id"]))["cleared"] as Array).size()
+	return n
+
+
+## Mision cumplida segun la composicion del equipo (ally_ids) y el resumen del combate. Exige victoria.
+func calamity_mission_met(mission: Dictionary, ally_ids: Array, s: Dictionary, victory: bool) -> bool:
+	if not victory:
+		return false
+	var v := float(mission.get("value", 0))
+	var types: Dictionary = {}
+	var cats := 0
+	var cat_id := String(mission.get("category", ""))
+	var type_cnt := 0
+	for id in ally_ids:
+		var data: Dictionary = gs.character_data(String(id))
+		var t := String(data.get("type", ""))
+		types[t] = int(types.get(t, 0)) + 1
+		if t == String(mission.get("type_id", "")):
+			type_cnt += 1
+		if not cat_id.is_empty() and (data.get("categories", []) as Array).has(cat_id):
+			cats += 1
+	match String(mission.get("type", "")):
+		"team_type_min":
+			return float(type_cnt) >= v
+		"team_distinct_types":
+			return float(types.size()) >= v
+		"team_single_type":
+			return ally_ids.size() >= 2 and types.size() == 1
+		"team_category":
+			return float(cats) >= v
+		"rounds_at_most":
+			return float(s.get("rounds", 99)) <= v
+		"no_fallen":
+			return (s.get("fallen", []) as Array).is_empty()
+		"fallen_at_most":
+			return float((s.get("fallen", []) as Array).size()) <= v
+		"survivors_at_least":
+			return float((s.get("alive", []) as Array).size()) >= v
+		"crits_at_least":
+			return float(s.get("crits", 0)) >= v
+	return false
+
+
+func start_calamity(event_id: String, stage_id: String) -> bool:
+	var st := calamity_stage(event_id, stage_id)
+	if st.is_empty() or not calamity_stage_unlocked(event_id, stage_id):
+		return false
+	if not gs.team_problem().is_empty():
+		return false
+	var ev := calamity_event(event_id)
+	var entries: Array = []
+	for e in st.get("enemies", []):
+		var sc := _scale_of(e)
+		var ent := { "id": String(e["id"]), "hp": sc["hp"], "atk": sc["atk"], "def": sc["def"] }
+		if (e as Dictionary).has("spd"):
+			ent["spd"] = float(e["spd"])
+		entries.append(ent)
+	return _begin({ "mode": MODE_CALAMITY, "event": event_id, "stage": stage_id,
+		"name": "%s - %s" % [String(ev.get("name", event_id)), String(st.get("name", stage_id))],
+		"background": String(ev.get("background", "battle")), "rounds": 0, "enemies": entries })
+
+
+func _pay_calamity(report: Dictionary, s: Dictionary, ally_ids: Array, victory: bool) -> void:
+	var event_id := String(ctx.get("event", ""))
+	var stage_id := String(ctx.get("stage", ""))
+	var ev := calamity_event(event_id)
+	var st := calamity_stage(event_id, stage_id)
+	var rec := calamity_record(event_id)
+	var lines := _lines(report)
+	var attempts: Dictionary = rec["attempts"]
+	attempts[stage_id] = int(attempts.get(stage_id, 0)) + 1
+	if not victory:
+		lines.append("Derrota en %s. Intento %d. Sube de nivel, cambia el equipo y vuelve." % [String(st.get("name", stage_id)), int(attempts[stage_id])])
+		return
+	var rounds := int(s.get("rounds", 0))
+	var best: Dictionary = rec["best_rounds"]
+	if not best.has(stage_id) or rounds < int(best[stage_id]):
+		best[stage_id] = rounds
+	if not (rec["cleared"] as Array).has(stage_id):
+		(rec["cleared"] as Array).append(stage_id)
+		_pay_reward_block(st.get("clear_reward", {}), report)
+		lines.append("STAGE SUPERADO por primera vez: %s" % Rewards.describe(st.get("clear_reward", {})))
+	else:
+		lines.append("Stage ya superado antes: solo cuentan las misiones nuevas.")
+	var new_missions := 0
+	for m in st.get("missions", []):
+		var key := "%s:%s" % [stage_id, String(m["id"])]
+		if (rec["missions"] as Array).has(key) or not calamity_mission_met(m, ally_ids, s, victory):
+			continue
+		(rec["missions"] as Array).append(key)
+		new_missions += 1
+		_pay_reward_block(m.get("reward", {}), report)
+		lines.append("MISION: %s -> %s" % [String(m.get("text", m["id"])), Rewards.describe(m.get("reward", {}))])
+	report["calamity_missions"] = new_missions
+	if new_missions == 0:
+		lines.append("Ninguna mision nueva cumplida en este combate.")
+	var all_cleared := true
+	for stg in ev.get("stages", []):
+		if not (rec["cleared"] as Array).has(String(stg["id"])):
+			all_cleared = false
+	if all_cleared and not bool(rec.get("completed", false)):
+		rec["completed"] = true
+		_pay_reward_block(ev.get("complete_reward", {}), report)
+		lines.append("EVENTO COMPLETADO: %s" % Rewards.describe(ev.get("complete_reward", {})))
+	var pr := calamity_mission_progress(event_id)
+	if int(pr[0]) >= int(pr[1]) and int(pr[1]) > 0 and not bool(rec.get("all_missions", false)):
+		rec["all_missions"] = true
+		_pay_reward_block(ev.get("all_missions_reward", {}), report)
+		lines.append("TODAS LAS MISIONES: %s" % Rewards.describe(ev.get("all_missions_reward", {})))
+	calamities[event_id] = rec
 
 
 ## =========================================================================================
@@ -1190,7 +1388,7 @@ func _apply_boons(manager) -> void:
 
 func to_dict() -> Dictionary:
 	return { "raids": raids.duplicate(true), "dungeons": dungeons.duplicate(true), "rush_best": rush_best.duplicate(true),
-		"rush_run": rush_run.duplicate(true), "rogue_best": rogue_best.duplicate(true), "rogue_run": rogue_run.duplicate(true), "challenge": challenge.duplicate(true) }
+		"rush_run": rush_run.duplicate(true), "rogue_best": rogue_best.duplicate(true), "rogue_run": rogue_run.duplicate(true), "challenge": challenge.duplicate(true), "calamities": calamities.duplicate(true) }
 
 
 func from_dict(d: Dictionary) -> void:
@@ -1201,6 +1399,7 @@ func from_dict(d: Dictionary) -> void:
 	rogue_best = _dict_or_empty(d.get("rogue_best"))
 	rogue_run = _dict_or_empty(d.get("rogue_run"))
 	challenge = _dict_or_empty(d.get("challenge"))
+	calamities = _dict_or_empty(d.get("calamities"))
 	# Una carrera guardada con contenido que ya no existe (jefe/dificultad retirados) se descarta.
 	if not rush_run.is_empty() and (rush_difficulty(String(rush_run.get("difficulty", ""))).is_empty() or rush_next_boss_id().is_empty() and int(rush_run.get("index", 0)) < rush_boss_count()):
 		rush_run = {}
@@ -1232,6 +1431,26 @@ func data_problems() -> Array:
 			out.append_array(Rewards.problems((obj as Dictionary).get("reward", {}), "incursion %s objetivo %s" % [rid, (obj as Dictionary).get("id", "?")]))
 			if not ["damage_at_least", "phase_at_least", "no_fallen", "boss_defeated", "rounds_at_most", "crits_at_least"].has(String((obj as Dictionary).get("type", ""))):
 				out.append("incursion %s: objetivo '%s' de tipo desconocido" % [rid, (obj as Dictionary).get("id", "?")])
+	for ev in calamity_events():
+		var eid := String(ev.get("id", "?"))
+		if (ev.get("stages", []) as Array).is_empty():
+			out.append("calamidad %s: sin stages" % eid)
+		out.append_array(Rewards.problems(ev.get("complete_reward", {}), "calamidad %s final" % eid))
+		out.append_array(Rewards.problems(ev.get("all_missions_reward", {}), "calamidad %s todas las misiones" % eid))
+		for st in ev.get("stages", []):
+			var sid := "%s/%s" % [eid, String((st as Dictionary).get("id", "?"))]
+			if (st.get("enemies", []) as Array).is_empty():
+				out.append("calamidad %s: sin enemigos" % sid)
+			for e in st.get("enemies", []):
+				if not DB.enemies.has(String((e as Dictionary).get("id", ""))):
+					out.append("calamidad %s: enemigo '%s' no existe" % [sid, (e as Dictionary).get("id", "")])
+			out.append_array(Rewards.problems(st.get("clear_reward", {}), "calamidad %s stage" % sid))
+			if (st.get("missions", []) as Array).is_empty():
+				out.append("calamidad %s: sin misiones" % sid)
+			for m in st.get("missions", []):
+				if not MISSION_TYPES.has(String((m as Dictionary).get("type", ""))):
+					out.append("calamidad %s: mision '%s' de tipo desconocido" % [sid, (m as Dictionary).get("id", "?")])
+				out.append_array(Rewards.problems((m as Dictionary).get("reward", {}), "calamidad %s mision %s" % [sid, (m as Dictionary).get("id", "?")]))
 	for dungeon in DB.all_dungeons():
 		var did := String(dungeon["id"])
 		if (dungeon.get("difficulties", []) as Array).is_empty():

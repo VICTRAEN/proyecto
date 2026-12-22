@@ -13,6 +13,14 @@ func refresh() -> void:
 	var m = GameState.modes
 	var raid := DB.get_raid(m.current_raid_id())
 	var raid_rec: Dictionary = m.raid_record(m.current_raid_id()) if not raid.is_empty() else {}
+	var cal_total := 0
+	var cal_done := 0
+	for ev in m.calamity_events():
+		var mp: Array = m.calamity_mission_progress(String(ev["id"]))
+		cal_total += int(mp[1])
+		cal_done += int(mp[0])
+	if not m.calamity_events().is_empty():
+		_entry("BtnCalamity", "CALAMIDADES (DIFICULTAD AUMENTADA)", "%d eventos serios con stages y misiones. Misiones: %d/%d. Lo normal es perder si no vas preparado." % [m.calamity_events().size(), cal_done, cal_total], "mode_calamity", VI.RED)
 	var today: Dictionary = m.challenge_today()
 	if not today.is_empty():
 		var pending := 0

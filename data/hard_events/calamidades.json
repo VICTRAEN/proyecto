@@ -1,0 +1,521 @@
+{
+ "id": "calamidades",
+ "description": "CALAMIDADES (v30): eventos de DIFICULTAD AUMENTADA. Lo normal es perder si no vas muy bien preparado: sube de nivel, evoluciona, equipa y estudia la composicion del equipo. Cada evento tiene varios STAGES (se desbloquean en orden). Cada stage tiene sus MISIONES (se consultan ANTES de entrar) y cada mision se cobra una sola vez al cumplirla en una victoria. Para anadir contenido basta anadir un evento o un stage aqui (enemigos = ids de data/enemies; 'scale' multiplica hp/atk/def/spd de cada enemigo). Tipos de mision: team_type_min{type,value} | team_distinct_types{value} | team_single_type{} | team_category{category,value} | rounds_at_most{value} | no_fallen | fallen_at_most{value} | survivors_at_least{value} | crits_at_least{value}. Todas exigen VICTORIA.",
+ "events": [
+  {
+   "id": "cal_sukuna",
+   "name": "Calamidad: el Rey de las Maldiciones",
+   "tagline": "Un jefe de varias fases que no perdona. Ven preparado.",
+   "color": "#c0143c",
+   "background": "battle",
+   "complete_reward": {
+    "gems": 150,
+    "coins": 20000,
+    "title": {
+     "id": "title_calamity_sukuna",
+     "name": "Superviviente de la Calamidad"
+    }
+   },
+   "all_missions_reward": {
+    "gems": 200,
+    "materials": 40
+   },
+   "stages": [
+    {
+     "id": "s1",
+     "name": "Stage 1 - Derrota a Sukuna",
+     "recommended_level": 80,
+     "enemies": [
+      {
+       "id": "raid_sukuna",
+       "hp": 2.2,
+       "atk": 1.5,
+       "def": 1.4
+      }
+     ],
+     "clear_reward": {
+      "coins": 5000,
+      "gems": 30,
+      "materials": 5
+     },
+     "missions": [
+      {
+       "id": "m_str",
+       "text": "Derrota a Sukuna con 2 o mas personajes de tipo STR",
+       "type": "team_type_min",
+       "type_id": "STR",
+       "value": 2,
+       "reward": {
+        "gems": 15,
+        "coins": 2000
+       }
+      },
+      {
+       "id": "m_mixed",
+       "text": "Derrota a Sukuna con un equipo de 4 tipos (colores) distintos",
+       "type": "team_distinct_types",
+       "value": 4,
+       "reward": {
+        "gems": 20,
+        "coins": 2500
+       }
+      },
+      {
+       "id": "m_fast",
+       "text": "Derrota a Sukuna en 5 turnos o menos",
+       "type": "rounds_at_most",
+       "value": 5,
+       "reward": {
+        "gems": 30,
+        "materials": 8
+       }
+      },
+      {
+       "id": "m_clean",
+       "text": "Derrota a Sukuna sin que caiga ningun aliado",
+       "type": "no_fallen",
+       "reward": {
+        "gems": 20,
+        "coins": 3000
+       }
+      },
+      {
+       "id": "m_crit",
+       "text": "Derrota a Sukuna con 6 o mas golpes criticos",
+       "type": "crits_at_least",
+       "value": 6,
+       "reward": {
+        "gems": 15,
+        "materials": 4
+       }
+      }
+     ]
+    },
+    {
+     "id": "s2",
+     "name": "Stage 2 - Derrota a Geto",
+     "recommended_level": 85,
+     "enemies": [
+      {
+       "id": "raid_geto",
+       "hp": 3.4,
+       "atk": 1.9,
+       "def": 1.7
+      }
+     ],
+     "clear_reward": {
+      "coins": 6500,
+      "gems": 35,
+      "materials": 6
+     },
+     "missions": [
+      {
+       "id": "m_int",
+       "text": "Derrota a Geto con 2 o mas personajes de tipo INT",
+       "type": "team_type_min",
+       "type_id": "INT",
+       "value": 2,
+       "reward": {
+        "gems": 15,
+        "coins": 2500
+       }
+      },
+      {
+       "id": "m_prot",
+       "text": "Derrota a Geto con 2 o mas personajes de la categoria Protagonistas",
+       "type": "team_category",
+       "category": "protagonists",
+       "value": 2,
+       "reward": {
+        "gems": 20,
+        "coins": 3000
+       }
+      },
+      {
+       "id": "m_fast",
+       "text": "Derrota a Geto en 6 turnos o menos",
+       "type": "rounds_at_most",
+       "value": 6,
+       "reward": {
+        "gems": 30,
+        "materials": 8
+       }
+      },
+      {
+       "id": "m_surv",
+       "text": "Derrota a Geto con al menos 3 aliados en pie",
+       "type": "survivors_at_least",
+       "value": 3,
+       "reward": {
+        "gems": 20,
+        "coins": 3500
+       }
+      }
+     ]
+    },
+    {
+     "id": "s3",
+     "name": "Stage 3 - Derrota a Vegeta",
+     "recommended_level": 90,
+     "enemies": [
+      {
+       "id": "raid_vegeta",
+       "hp": 4.0,
+       "atk": 2.1,
+       "def": 1.8
+      }
+     ],
+     "clear_reward": {
+      "coins": 8000,
+      "gems": 40,
+      "materials": 8
+     },
+     "missions": [
+      {
+       "id": "m_teq",
+       "text": "Derrota a Vegeta con 2 o mas personajes de tipo TEQ",
+       "type": "team_type_min",
+       "type_id": "TEQ",
+       "value": 2,
+       "reward": {
+        "gems": 20,
+        "coins": 3000
+       }
+      },
+      {
+       "id": "m_shonen",
+       "text": "Derrota a Vegeta con 3 o mas personajes de la categoria Shonen",
+       "type": "team_category",
+       "category": "shonen",
+       "value": 3,
+       "reward": {
+        "gems": 25,
+        "coins": 4000
+       }
+      },
+      {
+       "id": "m_fast",
+       "text": "Derrota a Vegeta en 6 turnos o menos",
+       "type": "rounds_at_most",
+       "value": 6,
+       "reward": {
+        "gems": 35,
+        "materials": 10
+       }
+      },
+      {
+       "id": "m_clean",
+       "text": "Derrota a Vegeta sin bajas",
+       "type": "no_fallen",
+       "reward": {
+        "gems": 30,
+        "coins": 5000
+       }
+      }
+     ]
+    },
+    {
+     "id": "s4",
+     "name": "Stage 4 - Derrota a los Reyes Malditos",
+     "recommended_level": 95,
+     "enemies": [
+      {
+       "id": "raid_sukuna",
+       "hp": 2.0,
+       "atk": 1.7,
+       "def": 1.5
+      },
+      {
+       "id": "raid_geto",
+       "hp": 2.0,
+       "atk": 1.7,
+       "def": 1.5
+      }
+     ],
+     "clear_reward": {
+      "coins": 10000,
+      "gems": 50,
+      "materials": 10
+     },
+     "missions": [
+      {
+       "id": "m_single",
+       "text": "Derrota a los Reyes Malditos con un equipo de un solo tipo (color)",
+       "type": "team_single_type",
+       "reward": {
+        "gems": 40,
+        "materials": 12
+       }
+      },
+      {
+       "id": "m_fast",
+       "text": "Derrota a los Reyes Malditos en 8 turnos o menos",
+       "type": "rounds_at_most",
+       "value": 8,
+       "reward": {
+        "gems": 40,
+        "coins": 6000
+       }
+      },
+      {
+       "id": "m_few",
+       "text": "Derrota a los Reyes Malditos perdiendo como maximo a 1 aliado",
+       "type": "fallen_at_most",
+       "value": 1,
+       "reward": {
+        "gems": 25,
+        "coins": 5000
+       }
+      }
+     ]
+    },
+    {
+     "id": "s5",
+     "name": "Stage 5 - Derrota a la Calamidad final",
+     "recommended_level": 100,
+     "enemies": [
+      {
+       "id": "void_warden",
+       "hp": 18,
+       "atk": 2.6,
+       "def": 2.4
+      },
+      {
+       "id": "torre_avatar",
+       "hp": 14,
+       "atk": 2.2,
+       "def": 2.0
+      },
+      {
+       "id": "raid_vegeta",
+       "hp": 2.0,
+       "atk": 1.7,
+       "def": 1.6
+      }
+     ],
+     "clear_reward": {
+      "coins": 15000,
+      "gems": 80,
+      "materials": 20
+     },
+     "missions": [
+      {
+       "id": "m_mixed",
+       "text": "Derrota a la Calamidad final con un equipo de 4 tipos (colores) distintos",
+       "type": "team_distinct_types",
+       "value": 4,
+       "reward": {
+        "gems": 40,
+        "materials": 10
+       }
+      },
+      {
+       "id": "m_fast",
+       "text": "Derrota a la Calamidad final en 10 turnos o menos",
+       "type": "rounds_at_most",
+       "value": 10,
+       "reward": {
+        "gems": 60,
+        "materials": 15
+       }
+      },
+      {
+       "id": "m_clean",
+       "text": "Derrota a la Calamidad final sin bajas",
+       "type": "no_fallen",
+       "reward": {
+        "gems": 60,
+        "coins": 10000
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "cal_rencor",
+   "name": "Calamidad: el Trio del Rencor",
+   "tagline": "Tres demonios que luchan como uno. Evento corto y brutal.",
+   "color": "#7a3cc0",
+   "background": "battle",
+   "complete_reward": {
+    "gems": 100,
+    "materials": 30
+   },
+   "all_missions_reward": {
+    "gems": 120,
+    "coins": 15000
+   },
+   "stages": [
+    {
+     "id": "s1",
+     "name": "Stage 1 - Derrota a Akaza",
+     "recommended_level": 75,
+     "enemies": [
+      {
+       "id": "sdp_akaza",
+       "hp": 40,
+       "atk": 3.4,
+       "def": 2.8
+      }
+     ],
+     "clear_reward": {
+      "coins": 4000,
+      "gems": 25,
+      "materials": 4
+     },
+     "missions": [
+      {
+       "id": "m_agl",
+       "text": "Derrota a Akaza con 2 o mas personajes de tipo AGL",
+       "type": "team_type_min",
+       "type_id": "AGL",
+       "value": 2,
+       "reward": {
+        "gems": 15,
+        "coins": 2000
+       }
+      },
+      {
+       "id": "m_fast",
+       "text": "Derrota a Akaza en 4 turnos o menos",
+       "type": "rounds_at_most",
+       "value": 4,
+       "reward": {
+        "gems": 25,
+        "materials": 6
+       }
+      },
+      {
+       "id": "m_clean",
+       "text": "Derrota a Akaza sin bajas",
+       "type": "no_fallen",
+       "reward": {
+        "gems": 20,
+        "coins": 3000
+       }
+      }
+     ]
+    },
+    {
+     "id": "s2",
+     "name": "Stage 2 - Derrota a Mahito y Todo",
+     "recommended_level": 85,
+     "enemies": [
+      {
+       "id": "sdp_mahito",
+       "hp": 34,
+       "atk": 3.0,
+       "def": 2.5
+      },
+      {
+       "id": "sdp_todo",
+       "hp": 34,
+       "atk": 3.0,
+       "def": 2.5
+      }
+     ],
+     "clear_reward": {
+      "coins": 6000,
+      "gems": 35,
+      "materials": 6
+     },
+     "missions": [
+      {
+       "id": "m_phy",
+       "text": "Derrota a Mahito y Todo con 2 o mas personajes de tipo PHY",
+       "type": "team_type_min",
+       "type_id": "PHY",
+       "value": 2,
+       "reward": {
+        "gems": 20,
+        "coins": 3000
+       }
+      },
+      {
+       "id": "m_mixed",
+       "text": "Derrota a Mahito y Todo con 3 tipos distintos o mas",
+       "type": "team_distinct_types",
+       "value": 3,
+       "reward": {
+        "gems": 20,
+        "coins": 3000
+       }
+      },
+      {
+       "id": "m_crit",
+       "text": "Derrota a Mahito y Todo con 5 o mas criticos",
+       "type": "crits_at_least",
+       "value": 5,
+       "reward": {
+        "gems": 20,
+        "materials": 5
+       }
+      }
+     ]
+    },
+    {
+     "id": "s3",
+     "name": "Stage 3 - Derrota al Trio del Rencor",
+     "recommended_level": 95,
+     "enemies": [
+      {
+       "id": "sdp_akaza",
+       "hp": 38,
+       "atk": 3.3,
+       "def": 2.8
+      },
+      {
+       "id": "sdp_mahito",
+       "hp": 38,
+       "atk": 3.3,
+       "def": 2.8
+      },
+      {
+       "id": "sdp_todo",
+       "hp": 38,
+       "atk": 3.3,
+       "def": 2.8
+      }
+     ],
+     "clear_reward": {
+      "coins": 9000,
+      "gems": 50,
+      "materials": 10
+     },
+     "missions": [
+      {
+       "id": "m_surv",
+       "text": "Derrota al Trio con al menos 2 aliados en pie",
+       "type": "survivors_at_least",
+       "value": 2,
+       "reward": {
+        "gems": 30,
+        "coins": 4000
+       }
+      },
+      {
+       "id": "m_fast",
+       "text": "Derrota al Trio en 8 turnos o menos",
+       "type": "rounds_at_most",
+       "value": 8,
+       "reward": {
+        "gems": 40,
+        "materials": 10
+       }
+      },
+      {
+       "id": "m_single",
+       "text": "Derrota al Trio con un equipo de un solo tipo (color)",
+       "type": "team_single_type",
+       "reward": {
+        "gems": 50,
+        "materials": 12
+       }
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

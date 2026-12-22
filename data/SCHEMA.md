@@ -976,3 +976,12 @@ el golpe real, sin dado). Nuevas condiciones de objetivo: `stars`, `daily_claims
 `scale` y `reward`), `bonus_types`, `bonus_min`, `bonus_mult`. Cada dia (reloj local) se elige por fecha un grupo, un modificador
 y un tipo bonus: mismo dia = mismo desafio. Cada nivel se cobra una vez al dia; la racha cuenta dias seguidos con algun nivel superado.
 Se guarda en `modes.challenge`. Anadir variedad = anadir entradas al JSON.
+
+## Calamidades (v30) - `data/hard_events/calamidades.json`
+`{ events: [ { id, name, tagline, color, background, complete_reward, all_missions_reward, stages: [ { id, name, recommended_level,
+enemies: [ { id, hp, atk, def, spd? } ], clear_reward, missions: [ { id, text, type, value?, type_id?, category?, reward } ] } ] } ] }`
+- Los stages se abren en orden. `enemies[].hp/atk/def/spd` son multiplicadores sobre `data/enemies/<id>.json`.
+- Tipos de mision (todas exigen victoria): `team_type_min{type_id,value}`, `team_distinct_types{value}`, `team_single_type`,
+  `team_category{category,value}`, `rounds_at_most{value}`, `no_fallen`, `fallen_at_most{value}`, `survivors_at_least{value}`, `crits_at_least{value}`.
+- Cada mision se cobra una sola vez; `complete_reward` al superar todos los stages; `all_missions_reward` al cumplir todas.
+- Guardado: `modes.calamities[event_id] = { cleared, missions ["stage:mision"], attempts, best_rounds, completed, all_missions }`.
