@@ -380,7 +380,7 @@ func _check_main_menu() -> void:
 		var nm := String((raw_button as Button).name)
 		if nm.begins_with("Cat_"):
 			cats.append(raw_button)
-		elif nm.begins_with("Close_") or nm == "DailyTile" or nm == "ExpeditionsTile":
+		elif nm.begins_with("Close_") or nm == "DailyTile" or nm == "ExpeditionsTile" or nm == "PactsTile":
 			continue
 		else:
 			destinations.append(raw_button)

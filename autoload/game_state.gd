@@ -588,8 +588,13 @@ func enemy_data() -> Array:
 	for id in current_stage_enemies:
 		var data := DB.get_enemy(String(id))
 		if not data.is_empty():
-			data_list.append(data)
+			data_list.append(pacts.scale_enemy(data) if pacts_apply_here() else data)
 	return data_list
+
+
+## Los pactos solo afectan a historia, stage suelto y evento (no torre ni modos).
+func pacts_apply_here() -> bool:
+	return battle_source == BATTLE_STAGE or battle_source == BATTLE_STORY or battle_source == BATTLE_EVENT
 
 
 ## --- Stages y recompensas ---------------------------------------------------
@@ -951,7 +956,19 @@ func grant_battle_rewards(token: int, ally_ids: Array, victory: bool) -> Diction
 	# evento y torre no llevan su propia cuenta de combates jugados.
 	add_counter("combates_jugados")
 	add_counter("victorias" if victory else "derrotas")
+	var pacts_used: bool = pacts_apply_here() and pacts.is_any_active()
+	var pact_names: Array = pacts.names() if pacts_used else []
 	var report := _pay_battle_by_source(ally_ids, victory)
+	if victory and pacts_used and bool(report.get("granted", false)):
+		var pr: Dictionary = pacts.register_win(int(report.get("coins", 0)))
+		coins += int(pr["coins"])
+		gems += int(pr["gems"])
+		report["coins"] = int(report.get("coins", 0)) + int(pr["coins"])
+		report["pact_names"] = pact_names
+		report["pact_coins"] = int(pr["coins"])
+		report["pact_gems"] = int(pr["gems"])
+		report["pact_new"] = pr["new_pacts"]
+		add_counter("victorias_con_pacto")
 	if victory:
 		report.merge(_award_stars(), true)
 	_record_battle_meta(ally_ids, victory)
@@ -1748,6 +1765,8 @@ var daily = DailyLogin.new(self)
 ## v31: expediciones por tiempo real (core/expeditions.gd).
 const Expeditions := preload("res://core/expeditions.gd")
 var expeditions = Expeditions.new(self)
+const Pacts := preload("res://core/pacts.gd")
+var pacts = Pacts.new(self)   # v32: riesgo/recompensa opcional
 var last_expedition_report: Dictionary = {}   # solo ejecucion (no se guarda)
 
 ## v26: bienvenida de jugador nuevo (data/guide/tutorial.json). Se ve y se cobra una sola vez.
@@ -5167,6 +5186,7 @@ func build_save_payload() -> Dictionary:
 		"account": account.to_dict(),
 		"daily_login": daily.to_dict(),
 		"expeditions": expeditions.to_dict(),
+		"pacts": pacts.to_dict(),
 		"stage_stars": stage_stars,
 		"star_milestones_claimed": star_milestones_claimed,
 		"tutorial_seen": tutorial_seen,
@@ -5369,6 +5389,7 @@ func load_game() -> bool:
 	account.from_dict(data.get("account", {}))
 	daily.from_dict(data.get("daily_login", {}))
 	expeditions.from_dict(data.get("expeditions", {}) if data.get("expeditions", {}) is Dictionary else {})
+	pacts.from_dict(data.get("pacts", {}) if data.get("pacts", {}) is Dictionary else {})
 	# Partidas anteriores a la v26 no traen la marca: un jugador que ya ha combatido no necesita bienvenida.
 	var played := 0
 	if data.get("counters", {}) is Dictionary:

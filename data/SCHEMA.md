@@ -992,3 +992,8 @@ favored_types[], favored_categories[], reward{coins,gems,materials}, rare_chance
 - Tiempo REAL (`meta.now()`); sobreviven a cerrar el juego. Multiplicador = 1 + 0.25 por favorito + hasta 0.5 por nivel medio (tope `mult_cap`).
 - Hallazgo raro: tirada con semilla guardada (no se puede "re-tirar" cerrando el juego). Terminar ya cuesta gemas.
 - Guardado: `expeditions { active:[{slot,id,members,start,end,seed}], completed, rushed }`. Contador `expediciones`.
+
+## Pactos (v32) - `data/pacts/pacts.json`
+`{ max_active, bonus_cap, first_win_gems, pacts: [ { id, name, description, enemy: { hp?, atk?, def?, spd? }, bonus } ] }`
+- `enemy` son multiplicadores de TODOS los enemigos (historia/stage/evento); `bonus` = fraccion de monedas extra al ganar (se suman).
+- Guardado: `pacts { active:[ids], wins:{id:n} }`. Informe de batalla: `pact_names, pact_coins, pact_gems, pact_new`.

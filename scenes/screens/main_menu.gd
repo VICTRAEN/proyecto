@@ -54,6 +54,7 @@ var modes_button: Button = null
 var help_button: Button = null
 var daily_tile: Button = null
 var expeditions_tile: Button = null
+var pacts_tile: Button = null
 ## v28: categorias del menu (id -> {button, sheet}).
 var categories: Dictionary = {}
 
@@ -272,7 +273,7 @@ func _category_defs() -> Array:
 		{ "id": "adventure", "text": "AVENTURA", "icon": "history", "color": VI.VIOLET,
 			"tiles": [[history_button, "history", VI.VIOLET, "HISTORIA"], [events_button, "events", VI.RED, "EVENTOS"],
 				[tower_button, "tower", VI.CYAN, "TORRE"], [modes_button, "tower", VI.RED, "MODOS DE JUEGO"],
-				[expeditions_tile, "expeditions", VI.CYAN, "EXPEDICIONES"]] },
+				[expeditions_tile, "expeditions", VI.CYAN, "EXPEDICIONES"], [pacts_tile, "pacts", VI.MAGENTA, "PACTOS"]] },
 		{ "id": "heroes", "text": "PERSONAJES", "icon": "team", "color": VI.BLUE,
 			"tiles": [[team_button, "team", VI.BLUE, "EQUIPO"], [collection_button, "collection", VI.VIOLET, "COLECCION"],
 				[equipment_button, "inventory", VI.VIOLET, "OBJETOS EQUIPABLES"], [evolution_button, "evolution", VI.GREEN, "EVOLUCION"],
@@ -290,6 +291,10 @@ func _build_categories() -> void:
 	expeditions_tile.name = "ExpeditionsTile"
 	expeditions_tile.text = "EXPEDICIONES"
 	expeditions_tile.pressed.connect(_goto.bind("expeditions"))
+	pacts_tile = Button.new()
+	pacts_tile.name = "PactsTile"
+	pacts_tile.text = "PACTOS"
+	pacts_tile.pressed.connect(_goto.bind("pacts"))
 	daily_tile = Button.new()
 	daily_tile.name = "DailyTile"
 	daily_tile.text = "RECOMPENSA DIARIA"

@@ -1,0 +1,17 @@
+{
+ "id": "pacts",
+ "description": "PACTOS (v32): modificadores OPCIONALES de riesgo y recompensa para las batallas de HISTORIA, STAGE sueltos y EVENTOS (no torre ni modos). Se activan hasta 'max_active' a la vez en la pantalla PACTOS. 'enemy' multiplica hp/atk/def/spd de TODOS los enemigos (varios pactos se multiplican entre si). 'bonus' suma porcentaje de MONEDAS al ganar (los bonus se suman, tope 'bonus_cap'). Primera victoria con cada pacto: 'first_win_gems' gemas. El barrido (BARRER) no usa pactos.",
+ "max_active": 3,
+ "bonus_cap": 3.0,
+ "first_win_gems": 10,
+ "pacts": [
+  { "id": "colosso", "name": "Pacto del Coloso", "description": "Los enemigos tienen un 50% mas de vida.", "enemy": { "hp": 1.5 }, "bonus": 0.20 },
+  { "id": "sangre", "name": "Pacto de Sangre", "description": "Los enemigos golpean un 40% mas fuerte.", "enemy": { "atk": 1.4 }, "bonus": 0.25 },
+  { "id": "hierro", "name": "Pacto de Hierro", "description": "Los enemigos tienen un 50% mas de defensa.", "enemy": { "def": 1.5 }, "bonus": 0.15 },
+  { "id": "viento", "name": "Pacto del Viento", "description": "Los enemigos son un 30% mas rapidos.", "enemy": { "spd": 1.3 }, "bonus": 0.15 },
+  { "id": "cristal", "name": "Pacto de Cristal", "description": "Los enemigos pegan el doble pero tienen un 40% menos de vida.", "enemy": { "atk": 2.0, "hp": 0.6 }, "bonus": 0.30 },
+  { "id": "titan", "name": "Pacto del Titan", "description": "Los enemigos tienen 2,5 veces mas vida.", "enemy": { "hp": 2.5 }, "bonus": 0.50 },
+  { "id": "cazador", "name": "Pacto del Cazador", "description": "Todo un 25% mas fuerte en los enemigos: vida, ataque y defensa.", "enemy": { "hp": 1.25, "atk": 1.25, "def": 1.25 }, "bonus": 0.35 },
+  { "id": "abismo", "name": "Pacto del Abismo", "description": "El pacto definitivo: vida, ataque y defensa x1,5 y +20% de velocidad.", "enemy": { "hp": 1.5, "atk": 1.5, "def": 1.5, "spd": 1.2 }, "bonus": 0.80 }
+ ]
+}

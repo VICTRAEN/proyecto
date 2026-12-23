@@ -203,6 +203,16 @@
     "key": "expediciones",
     "min": 10
    }
+  },
+  {
+   "id": "g_pact",
+   "text": "Gana una batalla con un Pacto activo",
+   "screen": "pacts",
+   "cond": {
+    "type": "counter",
+    "key": "victorias_con_pacto",
+    "min": 1
+   }
   }
  ]
 }

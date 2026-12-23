@@ -121,6 +121,10 @@
    {
     "title": "Expediciones y Calamidades",
     "text": "EXPEDICIONES: envia personajes a misiones por tiempo real (hasta 3 a la vez) y cobra al volver, aunque cierres el juego; los favorecidos y el nivel medio multiplican el premio. CALAMIDADES: eventos de dificultad aumentada con stages y misiones; lo normal es perder si no vas preparado."
+   },
+   {
+    "title": "Pactos",
+    "text": "En AVENTURA > PACTOS activas hasta 3 modificadores opcionales: los enemigos de historia, stages y eventos se vuelven mas duros y ganas mas monedas. La primera victoria con cada pacto da gemas."
    }
   ]
  }
